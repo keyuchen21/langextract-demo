@@ -450,7 +450,11 @@ body {
   color: var(--lx-ink);
   box-shadow: var(--lx-shadow);
 }
-.lx-concept-heading {
+/* Doubled for the same reason as the legend chips: this renders as an h2, and
+   the theme's `.gradio-container-<version> h2` outranks a single class, so
+   without the bump the label inherits its size and weight instead of holding
+   the 11px/800 eyebrow treatment. */
+.lx-concept-heading.lx-concept-heading {
   width: min(100%, 880px);
   margin: 0 auto;
   color: var(--lx-blue);
@@ -1072,6 +1076,15 @@ div.form:has(#task-picker) {
   gap: 22px;
   list-style: none;
 }
+/* The Space serves the authored CSS unscoped, so the theme's element-level
+   `.gradio-container-<version> ul` reset outranks the single-class rule above
+   and flattens this card while its .lx-depth-stat siblings keep their padding.
+   Doubling only the box properties leaves the responsive overrides further
+   down, which set grid-column and gap, on their own specificity. */
+.lx-depth-classes.lx-depth-classes {
+  margin: 0;
+  padding: 16px 18px;
+}
 .lx-depth-classes li {
   display: grid;
   flex: 0 0 auto;
@@ -1577,11 +1590,14 @@ figure.lx-depth-chart-narrow .lx-depth-zero-label {
   font-weight: 800;
   cursor: pointer;
 }
-.lx-method-list {
+/* Same ul reset as .lx-depth-classes, and the marker the default layer used to
+   supply goes with it, so restore both. No media query overrides this one. */
+.lx-method-list.lx-method-list {
   display: grid;
   gap: 6px;
   margin: 10px 0;
   padding-left: 16px;
+  list-style: circle outside;
 }
 .lx-method dl {
   display: grid;
@@ -1830,7 +1846,8 @@ figure.lx-depth-chart-narrow .lx-depth-zero-label {
   font-size: 12.5px;
   font-weight: 800;
 }
-.lx-bar-mean {
+/* Doubled so the tabular weight survives the theme's `b, strong` rule. */
+.lx-bar-mean.lx-bar-mean {
   flex: 0 0 auto;
   color: var(--lx-blue);
   font-size: 15px;
@@ -2877,8 +2894,20 @@ else:
 _DEFAULT_CHUNK_PANEL: gr.HTML | None = None
 _DEFAULT_CHUNK_STATE: gr.State | None = None
 
+# Gradio wraps gr.HTML output in `prose gradio-style`, and the resulting
+# `.gradio-container-<version> .prose *` rules outrank the authored
+# single-class selectors above, repainting 70+ declarations: the hero drops
+# from 51px to 26px and its gradient is covered by the theme's body colour.
+# This only reproduces on the Space, which serves _CSS verbatim. A local run
+# instead rewrites every selector to `.gradio-container.gradio-container-<ver>
+# .contain <selector>`, lifting the authored rules above the theme, so the
+# whole class of conflict is invisible there. Verify cascade changes against a
+# deployed build. The authored CSS styles these panels end to end, so opt out
+# of the default layer rather than bumping every rule past it.
+_LX_HTML = partial(gr.HTML, apply_default_css=False)
+
 with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
-    gr.HTML(
+    _LX_HTML(
         f"""
         <section class="lx-hero">
           <div class="lx-hero-copy">
@@ -2922,7 +2951,7 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
             elem_classes=["lx-lab-panel"],
         ):
             if _CHUNK_LAB is not None:
-                gr.HTML(
+                _LX_HTML(
                     f"""
                     <section class="lx-depth-intro">
                       <div>
@@ -2944,7 +2973,7 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
                     </section>
                     """
                 )
-                gr.HTML(
+                _LX_HTML(
                     '<p class="lx-depth-control-label">'
                     "Context size per request · characters</p>"
                 )
@@ -2955,7 +2984,7 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
                             id=f"chunk-{buffer_size}",
                             elem_classes=["lx-chunk-tab-panel"],
                         ) as chunk_tab:
-                            chunk_panel = gr.HTML(_PANEL_LOADING_HTML)
+                            chunk_panel = _LX_HTML(_PANEL_LOADING_HTML)
                             chunk_panel_loaded = gr.State(False)
                             if buffer_size == BUFFER_SIZES[0]:
                                 # Selected on arrival, so demo.load fills it in
@@ -2977,7 +3006,7 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
                                 api_name=False,
                             )
             else:
-                gr.HTML(
+                _LX_HTML(
                     """
                     <section class="lx-depth-unavailable" role="status">
                       <strong>Context-size artifacts are unavailable.</strong>
@@ -2992,7 +3021,7 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
             elem_classes=["lx-lab-panel"],
         ) as multi_pass_tab:
             if _DEPTH_LAB is not None:
-                gr.HTML(
+                _LX_HTML(
                     f"""
                     <section class="lx-depth-intro">
                       <div>
@@ -3017,7 +3046,7 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
                     </section>
                     """
                 )
-                gr.HTML(
+                _LX_HTML(
                     '<p class="lx-depth-control-label">Extraction depth</p>'
                 )
                 with gr.Tabs(selected="pass-1", elem_id="pass-tabs"):
@@ -3034,7 +3063,7 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
                             elem_classes=["lx-pass-panel"],
                         ) as depth_tab:
                             depth_tabs[milestone] = depth_tab
-                            depth_panels[milestone] = gr.HTML(
+                            depth_panels[milestone] = _LX_HTML(
                                 _PANEL_LOADING_HTML
                             )
                             depth_panel_states[milestone] = gr.State(False)
@@ -3068,7 +3097,7 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
                     api_name=False,
                 )
             else:
-                gr.HTML(
+                _LX_HTML(
                     """
                     <section class="lx-depth-unavailable" role="status">
                       <strong>Multi-pass artifacts are unavailable.</strong>
@@ -3082,7 +3111,7 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
             id="examples",
             elem_classes=["lx-lab-panel"],
         ):
-            gr.HTML(
+            _LX_HTML(
                 f"""
                 <section class="lx-live-bridge">
                   <p class="lx-eyebrow">Edit · run · verify</p>
@@ -3153,7 +3182,7 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
                     )
                     with gr.Tabs():
                         with gr.Tab("Report"):
-                            highlighted = gr.HTML(_INITIAL.highlighted_html)
+                            highlighted = _LX_HTML(_INITIAL.highlighted_html)
                         with gr.Tab("Table"):
                             table = gr.Dataframe(
                                 value=_INITIAL.rows,

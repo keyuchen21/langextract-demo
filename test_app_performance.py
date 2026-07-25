@@ -128,6 +128,48 @@ class AppPerformanceTest(unittest.TestCase):
                 # than a second download.
                 self.assertIn(expected_sources[weight], face)
 
+    def test_html_panels_opt_out_of_the_theme_prose_layer(self):
+        html_components = [
+            component
+            for component in self.config["components"]
+            if component.get("type") == "html"
+        ]
+        self.assertEqual(len(html_components), 15)
+        for component in html_components:
+            with self.subTest(elem_id=component["props"].get("elem_id")):
+                self.assertIs(
+                    component["props"]["apply_default_css"],
+                    False,
+                    msg="The prose wrapper outranks the authored selectors and "
+                    "shrinks the hero from 51px to 26px.",
+                )
+
+        # A raw gr.HTML would silently reintroduce the wrapper, and it only
+        # shows up on the built Space, so guard the helper at the source.
+        source = Path(app.__file__).read_text()
+        self.assertIn(
+            "_LX_HTML = partial(gr.HTML, apply_default_css=False)",
+            source,
+        )
+        self.assertNotIn("gr.HTML(", source)
+
+    def test_selectors_the_theme_outranks_are_doubled(self):
+        # The bare single-class forms lose to `.gradio-container-<version>
+        # <tag>` once the Space serves the CSS unscoped, so they must not
+        # reappear alongside the doubled rules.
+        for selector in (
+            ".lx-concept-heading",
+            ".lx-bar-mean",
+            ".lx-method-list",
+        ):
+            with self.subTest(selector=selector):
+                self.assertIn(f"{selector}{selector} {{", app._CSS)
+                self.assertNotIn(f"\n{selector} {{", app._CSS)
+
+        # This one keeps its bare rules for the properties the theme leaves
+        # alone, so only the box properties are doubled.
+        self.assertIn(".lx-depth-classes.lx-depth-classes {", app._CSS)
+
     def test_lazy_events_bind_each_tab_to_its_matching_panel(self):
         components_by_id = {
             component["id"]: component
