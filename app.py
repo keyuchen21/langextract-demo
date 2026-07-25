@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 from collections import defaultdict, deque
+from functools import partial
 import html
 import json
 import logging
@@ -16,6 +17,8 @@ from typing import Any
 
 import gradio as gr
 import langextract as lx
+from starlette.middleware import Middleware
+from starlette.middleware.gzip import GZipMiddleware
 
 from chunk_lab import (
     BUFFER_SIZES,
@@ -51,6 +54,14 @@ _RATE_WINDOW_SECONDS = 60 * 60
 _LOGGER = logging.getLogger(__name__)
 _REQUEST_TIMES: defaultdict[str, deque[float]] = defaultdict(deque)
 _RATE_LOCK = threading.Lock()
+_APP_MIDDLEWARE = [
+    Middleware(
+        GZipMiddleware,
+        minimum_size=1_024,
+        compresslevel=6,
+    )
+]
+_APP_KWARGS = {"middleware": _APP_MIDDLEWARE}
 
 _TABLE_HEADERS = ["Type", "Extracted text", "Attributes", "Source span", "Grounding"]
 _DEMO_URL = "https://google-langextract.hf.space"
@@ -2117,6 +2128,39 @@ figure.lx-depth-chart-narrow .lx-depth-zero-label {
   color: var(--lx-muted);
   font-size: 13px;
 }
+.lx-panel-loading {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: center;
+  gap: 13px;
+  min-height: 132px;
+  margin: 12px 0;
+  padding: 22px;
+  border: 1px solid var(--lx-line);
+  border-radius: 18px;
+  background: var(--lx-surface-soft);
+}
+.lx-panel-loading-mark {
+  width: 42px;
+  height: 42px;
+  border: 2px solid #42516a;
+  border-top-color: var(--lx-purple);
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 7px rgba(109, 74, 255, .08);
+}
+.lx-panel-loading strong,
+.lx-panel-loading span {
+  display: block;
+}
+.lx-panel-loading strong {
+  color: var(--lx-ink);
+  font-size: 14px;
+}
+.lx-panel-loading span {
+  margin-top: 3px;
+  color: var(--lx-muted);
+  font-size: 11px;
+}
 .lx-depth-unavailable {
   margin: 18px 0;
   padding: 16px;
@@ -2750,6 +2794,27 @@ def run_extraction(
         ) from None
 
 
+def _load_cached_panel(
+    panel_html: str,
+    is_loaded: bool,
+) -> tuple[str | dict[str, Any], bool | dict[str, Any]]:
+    """Returns a cached panel once for the current browser session."""
+    if is_loaded:
+        return gr.skip(), gr.skip()
+    return panel_html, True
+
+
+_PANEL_LOADING_HTML = """
+<section class="lx-panel-loading" role="status" aria-live="polite">
+  <span class="lx-panel-loading-mark" aria-hidden="true"></span>
+  <div>
+    <strong>Loading annotated play</strong>
+    <span>Preparing the complete source-grounded view.</span>
+  </div>
+</section>
+"""
+
+
 _INITIAL = preset_payload("Literature")
 _INITIAL_EXAMPLES = json.loads(_INITIAL.example_json)
 if _DEPTH_LAB is not None:
@@ -2851,8 +2916,23 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
                             f"{buffer_size:,}",
                             id=f"chunk-{buffer_size}",
                             elem_classes=["lx-chunk-tab-panel"],
-                        ):
-                            gr.HTML(_CHUNK_PANELS[buffer_size])
+                        ) as chunk_tab:
+                            if buffer_size == BUFFER_SIZES[0]:
+                                gr.HTML(_CHUNK_PANELS[buffer_size])
+                                continue
+                            chunk_panel = gr.HTML(_PANEL_LOADING_HTML)
+                            chunk_panel_loaded = gr.State(False)
+                            chunk_tab.select(
+                                fn=partial(
+                                    _load_cached_panel,
+                                    _CHUNK_PANELS[buffer_size],
+                                ),
+                                inputs=chunk_panel_loaded,
+                                outputs=[chunk_panel, chunk_panel_loaded],
+                                queue=False,
+                                show_progress="hidden",
+                                api_name=False,
+                            )
             else:
                 gr.HTML(
                     """
@@ -2867,7 +2947,7 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
             "Multi-pass",
             id="multi-pass",
             elem_classes=["lx-lab-panel"],
-        ):
+        ) as multi_pass_tab:
             if _DEPTH_LAB is not None:
                 gr.HTML(
                     f"""
@@ -2898,6 +2978,9 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
                     '<p class="lx-depth-control-label">Extraction depth</p>'
                 )
                 with gr.Tabs(selected="pass-1", elem_id="pass-tabs"):
+                    depth_tabs = {}
+                    depth_panels = {}
+                    depth_panel_states = {}
                     for milestone in MILESTONES:
                         pass_label = (
                             "1 pass" if milestone == 1 else f"{milestone} passes"
@@ -2906,8 +2989,41 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
                             pass_label,
                             id=f"pass-{milestone}",
                             elem_classes=["lx-pass-panel"],
-                        ):
-                            gr.HTML(_DEPTH_PANELS[milestone])
+                        ) as depth_tab:
+                            depth_tabs[milestone] = depth_tab
+                            depth_panels[milestone] = gr.HTML(
+                                _PANEL_LOADING_HTML
+                            )
+                            depth_panel_states[milestone] = gr.State(False)
+                    for milestone in MILESTONES[1:]:
+                        depth_tabs[milestone].select(
+                            fn=partial(
+                                _load_cached_panel,
+                                _DEPTH_PANELS[milestone],
+                            ),
+                            inputs=depth_panel_states[milestone],
+                            outputs=[
+                                depth_panels[milestone],
+                                depth_panel_states[milestone],
+                            ],
+                            queue=False,
+                            show_progress="hidden",
+                            api_name=False,
+                        )
+                multi_pass_tab.select(
+                    fn=partial(
+                        _load_cached_panel,
+                        _DEPTH_PANELS[MILESTONES[0]],
+                    ),
+                    inputs=depth_panel_states[MILESTONES[0]],
+                    outputs=[
+                        depth_panels[MILESTONES[0]],
+                        depth_panel_states[MILESTONES[0]],
+                    ],
+                    queue=False,
+                    show_progress="hidden",
+                    api_name=False,
+                )
             else:
                 gr.HTML(
                     """
@@ -3076,4 +3192,5 @@ if __name__ == "__main__":
         css=_CSS,
         head=_STAR_SCRIPT,
         mcp_server=True,
+        app_kwargs=_APP_KWARGS,
     )

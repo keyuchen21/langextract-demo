@@ -1,0 +1,175 @@
+from functools import partial
+import json
+from pathlib import Path
+import unittest
+
+from fastapi.encoders import jsonable_encoder
+from fastapi.testclient import TestClient
+import gradio as gr
+from gradio.routes import App as GradioApp
+from starlette.applications import Starlette
+from starlette.responses import StreamingResponse
+from starlette.routing import Route
+
+import app
+
+
+class AppPerformanceTest(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.config = app.demo.get_config_file()
+        cls.serialized_config = json.dumps(
+            jsonable_encoder(cls.config),
+            separators=(",", ":"),
+        )
+        cls.initial_html = "\n".join(
+            value
+            for component in cls.config["components"]
+            if isinstance(
+                value := component.get("props", {}).get("value"),
+                str,
+            )
+        )
+
+    def test_initial_config_keeps_only_the_default_annotated_panel(self):
+        self.assertLess(len(self.serialized_config), 1_000_000)
+        self.assertIn(
+            '<section id="lx-chunk-200-panel"',
+            self.initial_html,
+        )
+        self.assertEqual(
+            self.initial_html.count('class="lx-panel-loading"'),
+            7,
+        )
+
+        for buffer_size in (500, 1_000, 3_000):
+            with self.subTest(buffer_size=buffer_size):
+                self.assertNotIn(
+                    f'<section id="lx-chunk-{buffer_size}-panel"',
+                    self.initial_html,
+                )
+        for milestone in (1, 3, 5, 10):
+            with self.subTest(milestone=milestone):
+                self.assertNotIn(
+                    f'<section id="lx-p{milestone}-panel"',
+                    self.initial_html,
+                )
+
+    def test_cached_panel_loader_returns_exact_html_only_once(self):
+        panel_html = app._CHUNK_PANELS[500]
+
+        loaded_html, loaded_state = app._load_cached_panel(
+            panel_html,
+            False,
+        )
+        self.assertEqual(loaded_html, panel_html)
+        self.assertIs(loaded_state, True)
+
+        skipped_html, skipped_state = app._load_cached_panel(
+            panel_html,
+            True,
+        )
+        self.assertEqual(skipped_html, gr.skip())
+        self.assertEqual(skipped_state, gr.skip())
+
+    def test_lazy_panel_events_never_queue_or_show_progress(self):
+        lazy_dependencies = [
+            dependency
+            for dependency in self.config["dependencies"]
+            if any(
+                event_name == "select"
+                for _, event_name in dependency["targets"]
+            )
+        ]
+
+        self.assertEqual(len(lazy_dependencies), 7)
+        for dependency in lazy_dependencies:
+            self.assertIs(dependency["queue"], False)
+            self.assertEqual(dependency["show_progress"], "hidden")
+            self.assertEqual(dependency["api_visibility"], "private")
+
+    def test_lazy_events_bind_each_tab_to_its_matching_panel(self):
+        components_by_id = {
+            component["id"]: component
+            for component in self.config["components"]
+        }
+        expected_anchor_by_label = {
+            "500": "lx-chunk-500-panel",
+            "1,000": "lx-chunk-1000-panel",
+            "3,000": "lx-chunk-3000-panel",
+            "3 passes": "lx-p3-panel",
+            "5 passes": "lx-p5-panel",
+            "10 passes": "lx-p10-panel",
+            "Multi-pass": "lx-p1-panel",
+        }
+        lazy_dependencies = [
+            dependency
+            for dependency in self.config["dependencies"]
+            if any(
+                event_name == "select"
+                for _, event_name in dependency["targets"]
+            )
+        ]
+
+        for dependency in lazy_dependencies:
+            tab_id, _ = dependency["targets"][0]
+            tab_label = components_by_id[tab_id]["props"]["label"]
+            callback = app.demo.fns[dependency["id"]].fn
+            with self.subTest(tab_label=tab_label):
+                self.assertIsInstance(callback, partial)
+                loaded_html, loaded_state = callback(False)
+                self.assertIn(
+                    f'id="{expected_anchor_by_label[tab_label]}"',
+                    loaded_html,
+                )
+                self.assertIs(loaded_state, True)
+
+    def test_large_responses_use_gzip_without_buffering_event_streams(self):
+        self.assertEqual(len(app._APP_MIDDLEWARE), 1)
+        middleware = app._APP_MIDDLEWARE[0]
+
+        self.assertEqual(
+            middleware.cls.__name__,
+            "GZipMiddleware",
+        )
+        self.assertEqual(middleware.kwargs["minimum_size"], 1_024)
+        self.assertEqual(middleware.kwargs["compresslevel"], 6)
+
+        gradio_app = GradioApp.create_app(
+            app.demo,
+            app_kwargs=app._APP_KWARGS,
+        )
+        with TestClient(gradio_app) as client:
+            response = client.get(
+                "/config",
+                headers={"Accept-Encoding": "gzip"},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["content-encoding"], "gzip")
+        self.assertLess(int(response.headers["content-length"]), 150_000)
+
+        async def event_stream(_request):
+            return StreamingResponse(
+                iter([b"data: ready\n\n"]),
+                media_type="text/event-stream",
+            )
+
+        sse_app = Starlette(
+            routes=[Route("/events", event_stream)],
+            middleware=app._APP_MIDDLEWARE,
+        )
+        with TestClient(sse_app) as client:
+            response = client.get(
+                "/events",
+                headers={"Accept-Encoding": "gzip"},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("content-encoding", response.headers)
+
+        source = Path(app.__file__).read_text()
+        self.assertIn("app_kwargs=_APP_KWARGS", source)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,2 +1,3 @@
 langextract==1.6.0
 mcp==1.28.1
+starlette>=1.3.0
