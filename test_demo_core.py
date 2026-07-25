@@ -253,7 +253,11 @@ class AppUiContractTest(unittest.TestCase):
 
         self.assertTrue(concept_path.is_file())
         concept = concept_path.read_text()
-        self.assertIn("animation: 25s infinite", concept)
+        self.assertIn("animation: 25s var(--phase) infinite", concept)
+        # Every timeline animation shares one negative delay so the loop opens
+        # on the wordmark rather than raw monospace 21.6s in.
+        self.assertIn("--phase: -23.3s;", concept)
+        self.assertNotIn("animation: 25s infinite", concept)
         self.assertIn('class="stage"', concept)
         self.assertIn("fitStage", concept)
         self.assertIn("syncTheme", concept)
