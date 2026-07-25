@@ -2944,12 +2944,14 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
         </section>
         """
     )
-    with gr.Tabs(selected="context-size", elem_id="lab-tabs"):
+    # Playground opens first: it is the only lab that carries no annotated
+    # play, so arrivals paint without waiting on a 660 KB panel fetch.
+    with gr.Tabs(selected="examples", elem_id="lab-tabs"):
         with gr.Tab(
             "Optimized Context",
             id="context-size",
             elem_classes=["lx-lab-panel"],
-        ):
+        ) as context_size_tab:
             if _CHUNK_LAB is not None:
                 _LX_HTML(
                     f"""
@@ -3257,9 +3259,11 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
     )
 
     if _DEFAULT_CHUNK_PANEL is not None:
-        # Keeps the largest panel out of the initial config so the shell paints
-        # first; the annotated play streams in immediately afterwards.
-        demo.load(
+        # chunk-200 is pre-selected inside this lab, so its own tab never fires
+        # a select. Hang the fetch off the parent instead: opening the lab is
+        # the first moment the panel can be seen, and arrivals that stay in the
+        # Playground never pay for it.
+        context_size_tab.select(
             fn=partial(
                 _load_cached_panel,
                 _CHUNK_PANELS[BUFFER_SIZES[0]],

@@ -627,8 +627,10 @@ class DepthUiContractTest(unittest.TestCase):
         depth_source = Path(__file__).with_name("depth_lab.py").read_text()
         combined = source + depth_source
 
+        # Playground opens first because it is the only lab with no annotated
+        # play to fetch. Declaration order below is unchanged.
         self.assertIn(
-            'with gr.Tabs(selected="context-size", elem_id="lab-tabs")',
+            'with gr.Tabs(selected="examples", elem_id="lab-tabs")',
             source,
         )
         context_tab = source.index('"Optimized Context",')

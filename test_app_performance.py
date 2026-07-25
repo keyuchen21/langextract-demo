@@ -80,13 +80,20 @@ class AppPerformanceTest(unittest.TestCase):
             )
         ]
 
-        self.assertEqual(len(lazy_dependencies), 7)
+        self.assertEqual(len(lazy_dependencies), 8)
         for dependency in lazy_dependencies:
             self.assertIs(dependency["queue"], False)
             self.assertEqual(dependency["show_progress"], "hidden")
             self.assertEqual(dependency["api_visibility"], "private")
 
-    def test_default_panel_loads_after_first_paint(self):
+    def test_arrivals_land_on_the_playground_and_fetch_no_panel(self):
+        self.assertIn(
+            'gr.Tabs(selected="examples", elem_id="lab-tabs")',
+            Path(app.__file__).read_text(),
+        )
+
+        # Nothing may run on page load: the annotated panels are the only
+        # heavy payloads left, and none of them are visible on arrival.
         load_dependencies = [
             dependency
             for dependency in self.config["dependencies"]
@@ -95,12 +102,27 @@ class AppPerformanceTest(unittest.TestCase):
                 for _, event_name in dependency["targets"]
             )
         ]
+        self.assertEqual(load_dependencies, [])
 
-        self.assertEqual(len(load_dependencies), 1)
-        dependency = load_dependencies[0]
+    def test_opening_the_context_lab_fetches_its_default_panel(self):
+        components_by_id = {
+            component["id"]: component
+            for component in self.config["components"]
+        }
+        parent_selects = [
+            dependency
+            for dependency in self.config["dependencies"]
+            if any(
+                event_name == "select"
+                and components_by_id[target_id]["props"].get("label")
+                == "Optimized Context"
+                for target_id, event_name in dependency["targets"]
+            )
+        ]
+
+        self.assertEqual(len(parent_selects), 1)
+        dependency = parent_selects[0]
         self.assertIs(dependency["queue"], False)
-        self.assertEqual(dependency["show_progress"], "hidden")
-        self.assertEqual(dependency["api_visibility"], "private")
 
         loaded_html, loaded_state = app.demo.fns[dependency["id"]].fn(False)
         self.assertIn('id="lx-chunk-200-panel"', loaded_html)
@@ -176,6 +198,8 @@ class AppPerformanceTest(unittest.TestCase):
             for component in self.config["components"]
         }
         expected_anchor_by_label = {
+            # Both labs pull their pre-selected inner panel from the parent tab.
+            "Optimized Context": "lx-chunk-200-panel",
             "500": "lx-chunk-500-panel",
             "1,000": "lx-chunk-1000-panel",
             "3,000": "lx-chunk-3000-panel",
