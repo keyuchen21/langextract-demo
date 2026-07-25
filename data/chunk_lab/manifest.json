@@ -1,0 +1,202 @@
+{
+  "title": "Romeo and Juliet",
+  "source_file": "romeo_and_juliet.txt",
+  "source_url": "https://www.gutenberg.org/files/1513/1513-0.txt",
+  "source_sha256": "1208ad3930b73c67bc0966585c716fac99b725a939159cbfa73bad53f6625a5f",
+  "model_id": "gemini-3.5-flash",
+  "langextract_version": "1.6.0",
+  "generated_at": "2026-07-25T04:56:02.761042+00:00",
+  "prompt": "Extract characters, emotions, and relationships from the given text.\n\nProvide meaningful attributes for every entity to add context and depth.\n\nImportant: Use exact text from the input for extraction_text. Do not paraphrase.\nExtract entities in order of appearance with no overlapping text spans.\n\nNote: In play scripts, speaker names appear in ALL-CAPS followed by a period.",
+  "settings": {
+    "temperature": 0.5,
+    "extraction_passes": 1,
+    "runs_per_size": 3,
+    "max_char_buffers": [
+      200,
+      500,
+      1000,
+      3000
+    ],
+    "run_order": "interleaved_by_repeat",
+    "collection_protocol": "fresh_interleaved_matrix",
+    "max_workers": 20,
+    "batch_length": 20
+  },
+  "excerpt": {
+    "start": 37231,
+    "end": 42931,
+    "anchor": "But soft, what light through yonder window breaks?"
+  },
+  "workload": {
+    "source_characters": 142569,
+    "source_words": 25958,
+    "total_parse_warnings": 2,
+    "provider_retry_count": 0
+  },
+  "variants": {
+    "200": {
+      "chunks_per_run": 794,
+      "total_chunk_calls": 2382,
+      "run_counts": [
+        2899,
+        2958,
+        2928
+      ],
+      "mean_count": 2928.3333333333335,
+      "min_count": 2899,
+      "max_count": 2958,
+      "mean_duration_seconds": 926.2994595283332,
+      "union_count": 3420,
+      "unique_to_buffer_count": 1903,
+      "runs": [
+        {
+          "run": 1,
+          "records": "buffer_200_run_1.records.json",
+          "sha256": "68b4179d7d9b907a795a117eb8fe4eac783255c10a0cf24e5dd2c213f1ecb09a",
+          "count": 2899,
+          "duration_seconds": 903.4174248990603,
+          "parse_warnings": 0
+        },
+        {
+          "run": 2,
+          "records": "buffer_200_run_2.records.json",
+          "sha256": "049a8d92773dbd9d9ccdac3b29fc8e90e598c5aff8f448012fe34f266b9449f5",
+          "count": 2958,
+          "duration_seconds": 1046.5492687830701,
+          "parse_warnings": 1
+        },
+        {
+          "run": 3,
+          "records": "buffer_200_run_3.records.json",
+          "sha256": "708e572c8df52028310416f9b335fede19c93185feca80773b54beaae3da6759",
+          "count": 2928,
+          "duration_seconds": 828.9316849028692,
+          "parse_warnings": 0
+        }
+      ]
+    },
+    "500": {
+      "chunks_per_run": 296,
+      "total_chunk_calls": 888,
+      "run_counts": [
+        1607,
+        1559,
+        1548
+      ],
+      "mean_count": 1571.3333333333333,
+      "min_count": 1548,
+      "max_count": 1607,
+      "mean_duration_seconds": 419.79276350171614,
+      "union_count": 1947,
+      "unique_to_buffer_count": 469,
+      "runs": [
+        {
+          "run": 1,
+          "records": "buffer_500_run_1.records.json",
+          "sha256": "3747f1d445736c851c7cd9124daeb8f45a51dbb2d217a377811d651859e2017d",
+          "count": 1607,
+          "duration_seconds": 374.572449966101,
+          "parse_warnings": 0
+        },
+        {
+          "run": 2,
+          "records": "buffer_500_run_2.records.json",
+          "sha256": "b787fc27056a683ae96c34da08787c69c2f93665c1884d8d8f3393655f1e1137",
+          "count": 1559,
+          "duration_seconds": 334.0595312018413,
+          "parse_warnings": 0
+        },
+        {
+          "run": 3,
+          "records": "buffer_500_run_3.records.json",
+          "sha256": "07961d550176c60b560153ab4c2ddcd5da192d59d839b5fc9c0c2f8864586460",
+          "count": 1548,
+          "duration_seconds": 550.7463093372062,
+          "parse_warnings": 1
+        }
+      ]
+    },
+    "1000": {
+      "chunks_per_run": 146,
+      "total_chunk_calls": 438,
+      "run_counts": [
+        943,
+        957,
+        963
+      ],
+      "mean_count": 954.3333333333334,
+      "min_count": 943,
+      "max_count": 963,
+      "mean_duration_seconds": 190.18467804704173,
+      "union_count": 1259,
+      "unique_to_buffer_count": 235,
+      "runs": [
+        {
+          "run": 1,
+          "records": "buffer_1000_run_1.records.json",
+          "sha256": "8724d80b0a0dba10177d3390a568b255e6c9c302fe7efd93745f28216d4d09d8",
+          "count": 943,
+          "duration_seconds": 181.4475385430269,
+          "parse_warnings": 0
+        },
+        {
+          "run": 2,
+          "records": "buffer_1000_run_2.records.json",
+          "sha256": "3da53002d0c4706b105adfb1dd3c72121ebd0a943cb06c7c744e3d51bfc5fa05",
+          "count": 957,
+          "duration_seconds": 195.2029586401768,
+          "parse_warnings": 0
+        },
+        {
+          "run": 3,
+          "records": "buffer_1000_run_3.records.json",
+          "sha256": "0e4317b020a25747d4b13712d20e1936f9e94f1cab7ab09fd524411c8a9d9613",
+          "count": 963,
+          "duration_seconds": 193.90353695792146,
+          "parse_warnings": 0
+        }
+      ]
+    },
+    "3000": {
+      "chunks_per_run": 48,
+      "total_chunk_calls": 144,
+      "run_counts": [
+        391,
+        383,
+        379
+      ],
+      "mean_count": 384.3333333333333,
+      "min_count": 379,
+      "max_count": 391,
+      "mean_duration_seconds": 89.4400141177078,
+      "union_count": 566,
+      "unique_to_buffer_count": 121,
+      "runs": [
+        {
+          "run": 1,
+          "records": "buffer_3000_run_1.records.json",
+          "sha256": "1497968cf145d4cb83087e2cb9a9e06e919bc696e47f5c9f986369a2bd063531",
+          "count": 391,
+          "duration_seconds": 80.76306658308022,
+          "parse_warnings": 0
+        },
+        {
+          "run": 2,
+          "records": "buffer_3000_run_2.records.json",
+          "sha256": "9e70ad6fd753c583be11fd88005270102a4646245ffc7ccdc1408a04d1795948",
+          "count": 383,
+          "duration_seconds": 95.97582888999023,
+          "parse_warnings": 0
+        },
+        {
+          "run": 3,
+          "records": "buffer_3000_run_3.records.json",
+          "sha256": "b058dd6b69c1fd5b2f9a92c0debdd09bd9e7337d64d398e56f987deec828fc0b",
+          "count": 379,
+          "duration_seconds": 91.58114688005298,
+          "parse_warnings": 0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,3079 @@
+"""Interactive Hugging Face Space for Google LangExtract."""
+
+from __future__ import annotations
+
+import base64
+from collections import defaultdict, deque
+import html
+import json
+import logging
+import os
+from pathlib import Path
+from pprint import pformat
+import threading
+import time
+from typing import Any
+
+import gradio as gr
+import langextract as lx
+
+from chunk_lab import (
+    BUFFER_SIZES,
+    DEFAULT_CHUNK_ROOT,
+    ChunkLab,
+    build_chunk_lab_html,
+    load_chunk_lab,
+)
+from demo_core import (
+    PRESET_NAMES,
+    DemoPayload,
+    parse_example_json,
+    preset_payload,
+    records_from_extractions,
+    records_to_json,
+    records_to_rows,
+    render_report_html,
+    validate_prompt,
+    validate_source,
+)
+from depth_lab import (
+    DEFAULT_DEPTH_ROOT,
+    MILESTONES,
+    DepthLab,
+    build_depth_panel_html,
+    load_depth_lab,
+)
+
+
+_MODEL_ID = os.environ.get("MODEL_ID", "gemini-3.5-flash")
+_LIVE_RUNS_PER_HOUR = 8
+_RATE_WINDOW_SECONDS = 60 * 60
+_LOGGER = logging.getLogger(__name__)
+_REQUEST_TIMES: defaultdict[str, deque[float]] = defaultdict(deque)
+_RATE_LOCK = threading.Lock()
+
+_TABLE_HEADERS = ["Type", "Extracted text", "Attributes", "Source span", "Grounding"]
+_DEMO_URL = "https://google-langextract.hf.space"
+_DEMO_QR_DATA = base64.b64encode(
+    (Path(__file__).with_name("assets") / "langextract-demo-qr.png").read_bytes()
+).decode("ascii")
+_CONCEPT_SRCDOC = html.escape(
+    (
+        Path(__file__).with_name("assets") / "langextract-concept.html"
+    ).read_text(),
+    quote=True,
+)
+
+_STAR_SCRIPT = """
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b1020">
+<style id="lx-document-layout">
+@media (max-width: 720px) {
+  body .main.fillable.app {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+}
+</style>
+<script>
+(() => {
+  const enforceDark = (node) => {
+    if (node && !node.classList.contains("dark")) {
+      node.classList.add("dark");
+    }
+  };
+  const watchDark = (node) => {
+    if (!node) return;
+    enforceDark(node);
+    new MutationObserver(() => enforceDark(node)).observe(node, {
+      attributes: true,
+      attributeFilter: ["class"]
+    });
+  };
+
+  watchDark(document.documentElement);
+  if (document.body) {
+    watchDark(document.body);
+  } else {
+    document.addEventListener(
+      "DOMContentLoaded",
+      () => watchDark(document.body),
+      { once: true }
+    );
+  }
+})();
+</script>
+<script>
+(() => {
+  const endpoint = "https://api.github.com/repos/google/langextract";
+  const cacheKey = "langextract-github-stars-v1";
+  const maxAgeMs = 60 * 60 * 1000;
+
+  const reveal = (stars, attempt = 0) => {
+    const node = document.getElementById("lx-star-count");
+    if (!node) {
+      if (attempt < 40) {
+        window.setTimeout(() => reveal(stars, attempt + 1), 250);
+      }
+      return;
+    }
+    const number = node.querySelector(".lx-star-number");
+    if (!number) return;
+    number.textContent = new Intl.NumberFormat(
+      undefined,
+      { notation: "compact", maximumFractionDigits: 1 }
+    ).format(stars);
+    const fullCount = new Intl.NumberFormat().format(stars);
+    node.title = `${fullCount} GitHub stars`;
+    node.setAttribute("aria-label", `${fullCount} GitHub stars`);
+    node.hidden = false;
+  };
+
+  try {
+    const cached = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
+    if (
+      cached &&
+      Number.isFinite(cached.stars) &&
+      Date.now() - cached.savedAt < maxAgeMs
+    ) {
+      reveal(cached.stars);
+      return;
+    }
+  } catch (_) {
+    // A blocked or malformed cache should never affect the demo.
+  }
+
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 4000);
+  fetch(endpoint, {
+    headers: { Accept: "application/vnd.github+json" },
+    signal: controller.signal
+  })
+    .then((response) => {
+      if (!response.ok) throw new Error("GitHub request failed");
+      return response.json();
+    })
+    .then((data) => {
+      const stars = Number(data.stargazers_count);
+      if (!Number.isFinite(stars)) return;
+      try {
+        sessionStorage.setItem(
+          cacheKey,
+          JSON.stringify({ stars, savedAt: Date.now() })
+        );
+      } catch (_) {
+        // Private browsing may disable storage; the live count still works.
+      }
+      reveal(stars);
+    })
+    .catch(() => {})
+    .finally(() => window.clearTimeout(timeout));
+})();
+</script>
+<script>
+(() => {
+  const readerState = new WeakMap();
+  const readerMarks = new WeakMap();
+
+  const matchingMarks = (reader) => {
+    const activeLens = reader.querySelector(".lx-class-lens input:checked");
+    const selectedClass = activeLens ? activeLens.value : "all";
+    let marksByClass = readerMarks.get(reader);
+    if (!marksByClass) {
+      const all = [...reader.querySelectorAll(".lx-depth-mark")];
+      marksByClass = new Map([["all", all]]);
+      for (const mark of all) {
+        const extractionClass = mark.dataset.class;
+        if (!marksByClass.has(extractionClass)) {
+          marksByClass.set(extractionClass, []);
+        }
+        marksByClass.get(extractionClass).push(mark);
+      }
+      readerMarks.set(reader, marksByClass);
+    }
+    return marksByClass.get(selectedClass) || [];
+  };
+
+  const focusWithinReader = (reader, target) => {
+    const pre = reader.querySelector(".lx-depth-text");
+    if (!pre || !target) return;
+    const pageX = window.scrollX;
+    const pageY = window.scrollY;
+    target.focus({ preventScroll: true });
+    const targetRect = target.getBoundingClientRect();
+    const preRect = pre.getBoundingClientRect();
+    pre.scrollTop +=
+      targetRect.top - preRect.top - pre.clientHeight / 2
+      + targetRect.height / 2;
+    window.scrollTo(pageX, pageY);
+  };
+
+  const renderPosition = (reader, requestedIndex, focusMark = false) => {
+    const marks = matchingMarks(reader);
+    const controls = reader.querySelector(".lx-mark-nav");
+    if (!controls) return;
+    const output = controls.querySelector("output");
+    const previous = controls.querySelector('[data-direction="previous"]');
+    const next = controls.querySelector('[data-direction="next"]');
+    const activeLens = reader.querySelector(".lx-class-lens input:checked");
+    const lensLabel = activeLens
+      ? reader.querySelector(`label[for="${activeLens.id}"]`)?.textContent?.trim()
+      : "";
+
+    if (!marks.length) {
+      readerState.set(reader, -1);
+      output.textContent = lensLabel ? `0 of 0 · ${lensLabel}` : "0 of 0";
+      previous.disabled = true;
+      next.disabled = true;
+      return;
+    }
+
+    const index = Math.max(0, Math.min(requestedIndex, marks.length - 1));
+    readerState.set(reader, index);
+    output.textContent = `${(index + 1).toLocaleString()} of ${
+      marks.length.toLocaleString()
+    }${
+      lensLabel && lensLabel !== "All" ? ` · ${lensLabel}` : ""
+    }`;
+    previous.disabled = index === 0;
+    next.disabled = index === marks.length - 1;
+
+    if (focusMark) {
+      focusWithinReader(reader, marks[index]);
+    }
+  };
+
+  document.addEventListener("click", (event) => {
+    const navigationButton = event.target.closest(
+      ".lx-mark-nav button[data-direction]"
+    );
+    if (navigationButton) {
+      const reader = navigationButton.closest(".lx-depth-reader");
+      const current = readerState.get(reader);
+      const direction = navigationButton.dataset.direction;
+      const nextIndex =
+        current == null || current < 0
+          ? 0
+          : current + (direction === "next" ? 1 : -1);
+      renderPosition(reader, nextIndex, true);
+      return;
+    }
+
+    const actLink = event.target.closest(".lx-act-nav a");
+    if (actLink) {
+      const reader = actLink.closest(".lx-depth-reader");
+      const target = document.getElementById(
+        decodeURIComponent(actLink.hash.slice(1))
+      );
+      if (reader && target && reader.contains(target)) {
+        event.preventDefault();
+        focusWithinReader(reader, target);
+      }
+      return;
+    }
+
+    const resultLink = event.target.closest(".lx-next-new, .lx-new-result");
+    if (resultLink) {
+      const target = document.getElementById(
+        decodeURIComponent(resultLink.hash.slice(1))
+      );
+      const reader = target?.closest(".lx-depth-reader");
+      if (reader && target?.matches(".lx-depth-mark")) {
+        event.preventDefault();
+        let index = matchingMarks(reader).indexOf(target);
+        if (index < 0) {
+          const allLens = reader.querySelector(
+            '.lx-class-lens input[value="all"]'
+          );
+          if (allLens) {
+            allLens.checked = true;
+            reader.dataset.activeClass = "all";
+          }
+          index = matchingMarks(reader).indexOf(target);
+        }
+        renderPosition(reader, Math.max(index, 0), true);
+      }
+      return;
+    }
+
+    const mark = event.target.closest(".lx-depth-mark");
+    if (mark) {
+      const reader = mark.closest(".lx-depth-reader");
+      const index = matchingMarks(reader).indexOf(mark);
+      if (index >= 0) renderPosition(reader, index);
+    }
+  });
+
+  document.addEventListener("change", (event) => {
+    if (!event.target.matches(".lx-class-lens input")) return;
+    const reader = event.target.closest(".lx-depth-reader");
+    reader.dataset.activeClass = event.target.value;
+    renderPosition(reader, 0, true);
+  });
+})();
+</script>
+"""
+
+try:
+    _DEPTH_LAB: DepthLab | None = load_depth_lab(DEFAULT_DEPTH_ROOT)
+    _DEPTH_ERROR: str | None = None
+except (OSError, ValueError) as error:
+    _DEPTH_LAB = None
+    _DEPTH_ERROR = str(error)
+    _LOGGER.warning("Depth Lab artifacts unavailable: %s", error)
+
+try:
+    _CHUNK_LAB: ChunkLab | None = load_chunk_lab(DEFAULT_CHUNK_ROOT)
+    _CHUNK_ERROR: str | None = None
+except (OSError, ValueError) as error:
+    _CHUNK_LAB = None
+    _CHUNK_ERROR = str(error)
+    _LOGGER.warning("Chunk Lab artifacts unavailable: %s", error)
+
+_CSS = """
+:root {
+  color-scheme: dark;
+  --lx-ink: #eef3ff;
+  --lx-muted: #aebbd0;
+  --lx-line: #303b50;
+  --lx-blue: #8ab4f8;
+  --lx-purple: #b5a4ff;
+  --lx-surface: #151c2b;
+  --lx-surface-soft: #111827;
+  --lx-surface-raised: #1b2435;
+  --lx-link-border: #455673;
+  --lx-link-surface: rgba(17, 24, 39, .64);
+  --lx-link-hover: #1b2a44;
+  --lx-primary: #0b57d0;
+  --lx-primary-hover: #1a73e8;
+  --lx-focus-ring: #8ab4f8;
+  --lx-shadow: 0 18px 48px rgba(0, 0, 0, .22);
+}
+html,
+body {
+  color-scheme: dark;
+  background: #0b1020;
+}
+.gradio-container {
+  max-width: 1440px !important;
+  padding-top: 22px !important;
+}
+.lx-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+  padding: 22px 26px;
+  border: 1px solid #c7d8f0;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 94% 8%, rgba(109, 74, 255, .18), transparent 24rem),
+    radial-gradient(circle at 4% 0%, rgba(66, 133, 244, .20), transparent 26rem),
+    var(--lx-surface-soft);
+  color: var(--lx-ink);
+  box-shadow: var(--lx-shadow);
+}
+.lx-hero-copy {
+  min-width: 0;
+}
+.lx-hero {
+  border-color: #354361;
+  background:
+    radial-gradient(circle at 94% 8%, rgba(139, 114, 255, .20), transparent 24rem),
+    radial-gradient(circle at 4% 0%, rgba(66, 133, 244, .18), transparent 26rem),
+    var(--lx-surface-soft);
+}
+.lx-eyebrow {
+  margin: 0 0 6px;
+  color: var(--lx-blue);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.lx-hero h1 {
+  margin: 0;
+  font-size: clamp(2.2rem, 4vw, 3.35rem);
+  letter-spacing: -.035em;
+  line-height: 1;
+}
+.lx-hero h1 span {
+  background: linear-gradient(120deg, #0b57d0 5%, #6d4aff 82%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.lx-hero h1 span {
+  background-image: linear-gradient(
+    120deg,
+    var(--lx-blue) 5%,
+    var(--lx-purple) 82%
+  );
+}
+.lx-concept-overview {
+  width: min(100%, 930px);
+  margin: 16px auto 0;
+  padding: 20px 24px 22px;
+  border: 1px solid var(--lx-line);
+  border-radius: 20px;
+  background: var(--lx-surface-soft);
+  color: var(--lx-ink);
+  box-shadow: var(--lx-shadow);
+}
+.lx-concept-heading {
+  width: min(100%, 880px);
+  margin: 0 auto;
+  color: var(--lx-blue);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.lx-concept-shell {
+  width: min(100%, 880px);
+  margin: 14px auto 0;
+  overflow: hidden;
+  border: 1px solid var(--lx-line);
+  border-radius: 16px;
+  background: var(--lx-surface-soft);
+  box-shadow: 0 10px 28px rgba(22, 37, 63, .10);
+}
+.lx-concept-frame {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 880 / 332;
+  border: 0;
+  background: transparent;
+  color-scheme: light dark;
+}
+.lx-hero p:not(.lx-eyebrow) {
+  max-width: 850px;
+  margin: 10px 0 0;
+  color: var(--lx-muted);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.lx-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.lx-links a,
+.lx-links a:link,
+.lx-links a:visited {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 7px 13px;
+  border: 1px solid var(--lx-link-border);
+  border-radius: 999px;
+  color: var(--lx-blue) !important;
+  background: var(--lx-link-surface);
+  font-size: 13px;
+  font-weight: 750;
+  text-decoration: none !important;
+  transition:
+    background-color .15s ease,
+    border-color .15s ease,
+    box-shadow .15s ease,
+    transform .15s ease;
+}
+.lx-links a:hover {
+  border-color: var(--lx-blue);
+  background: var(--lx-link-hover);
+  box-shadow: 0 5px 18px rgba(11, 87, 208, .14);
+  transform: translateY(-1px);
+}
+.lx-links a:focus-visible {
+  border-color: var(--lx-blue);
+  outline: 2px solid var(--lx-focus-ring);
+  outline-offset: 2px;
+}
+.lx-links a:active {
+  background: var(--lx-link-hover);
+  box-shadow: none;
+  transform: translateY(0);
+}
+.lx-links a.lx-link-primary,
+.lx-links a.lx-link-primary:link,
+.lx-links a.lx-link-primary:visited,
+.lx-links a.lx-link-primary:hover,
+.lx-links a.lx-link-primary:focus-visible,
+.lx-links a.lx-link-primary:active {
+  border-color: var(--lx-primary);
+  background: var(--lx-primary);
+  color: #fff !important;
+}
+.lx-links a.lx-link-primary:hover,
+.lx-links a.lx-link-primary:active {
+  border-color: var(--lx-primary-hover);
+  background: var(--lx-primary-hover);
+}
+.lx-links a.lx-link-primary span {
+  color: inherit !important;
+}
+.lx-links .lx-star {
+  gap: 8px;
+  padding-right: 8px;
+}
+.lx-github-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.lx-github-arrow {
+  font-size: 11px;
+  opacity: .8;
+}
+.lx-star-count:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 4px 8px;
+  border: 1px solid rgba(255, 255, 255, .32);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .14);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  animation: lx-star-reveal .24s ease-out both;
+}
+.lx-star-symbol {
+  font-size: 11px;
+  line-height: 1;
+}
+@keyframes lx-star-reveal {
+  from { opacity: 0; transform: translateX(-3px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.lx-demo-qr {
+  display: grid;
+  width: 180px;
+  flex: 0 0 auto;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, .13);
+  color: #172033;
+  text-align: center;
+}
+.lx-demo-qr img {
+  display: block;
+  width: 132px;
+  height: 132px;
+  image-rendering: pixelated;
+}
+.lx-demo-qr strong {
+  color: #172033 !important;
+  font-size: 11px;
+}
+.lx-demo-qr span {
+  max-width: 156px;
+  overflow: hidden;
+  color: #526178 !important;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lx-share-x {
+  gap: 6px;
+}
+#lab-tabs {
+  margin-top: 22px;
+}
+#lab-tabs > .tab-wrapper > .tab-container {
+  display: flex;
+  min-height: 74px;
+  align-items: stretch;
+  gap: 10px;
+  padding: 8px;
+  overflow: visible;
+  border: 1px solid var(--lx-line);
+  border-radius: 18px;
+  background: var(--lx-surface-soft);
+  box-shadow: 0 10px 30px rgba(27, 45, 78, .05);
+}
+#lab-tabs > .tab-wrapper > .tab-container [role="tab"] {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 58px;
+  padding: 11px 16px;
+  border: 1px solid var(--lx-line);
+  border-radius: 13px;
+  color: var(--lx-ink);
+  background: var(--lx-surface);
+  box-shadow: 0 5px 14px rgba(27, 45, 78, .05);
+  font-size: 15px;
+  font-weight: 760;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+  transition:
+    border-color .15s ease,
+    box-shadow .15s ease,
+    transform .15s ease;
+}
+#lab-tabs > .tab-wrapper > .tab-container [role="tab"]:hover {
+  border-color: var(--lx-blue);
+  box-shadow: 0 9px 20px rgba(11, 87, 208, .12);
+  transform: translateY(-1px);
+}
+#lab-tabs > .tab-wrapper > .tab-container [role="tab"][aria-selected="true"] {
+  color: #fff;
+  border-color: transparent;
+  background: linear-gradient(120deg, #0b57d0, #6d4aff);
+  box-shadow: 0 7px 18px rgba(52, 84, 209, .22);
+}
+#lab-tabs > .tabitem {
+  padding-top: 8px;
+}
+#pass-tabs > .tab-wrapper > .tab-container,
+#chunk-tabs > .tab-wrapper > .tab-container {
+  display: inline-flex;
+  max-width: 100%;
+  gap: 5px;
+  margin: 0 0 12px;
+  padding: 5px;
+  overflow-x: auto;
+  border: 1px solid var(--lx-line);
+  border-radius: 999px;
+  background: var(--lx-surface-soft);
+}
+#pass-tabs > .tab-wrapper > .tab-container [role="tab"],
+#chunk-tabs > .tab-wrapper > .tab-container [role="tab"] {
+  min-height: 38px;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--lx-muted);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 760;
+  white-space: nowrap;
+}
+#lab-tabs > .tab-wrapper > .tab-container [role="tab"]::after,
+#pass-tabs > .tab-wrapper > .tab-container [role="tab"]::after,
+#chunk-tabs > .tab-wrapper > .tab-container [role="tab"]::after {
+  display: none !important;
+  content: none !important;
+}
+#pass-tabs > .tab-wrapper > .tab-container [role="tab"][aria-selected="true"],
+#chunk-tabs > .tab-wrapper > .tab-container [role="tab"][aria-selected="true"] {
+  color: #fff;
+  background: var(--lx-blue);
+}
+#pass-tabs > .tab-wrapper > .tab-container
+  [role="tab"][aria-selected="true"],
+#chunk-tabs > .tab-wrapper > .tab-container
+  [role="tab"][aria-selected="true"] {
+  color: #172033 !important;
+}
+.lx-depth-control-label {
+  margin: 0 0 7px 3px;
+  color: var(--lx-muted);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+#task-picker {
+  margin-bottom: 12px;
+  padding: 13px 15px 10px;
+  border: 1px solid var(--lx-line);
+  border-radius: 15px;
+  background: var(--lx-surface);
+  box-shadow: 0 8px 26px rgba(27, 45, 78, .05);
+}
+#task-picker label {
+  font-weight: 650;
+}
+.lx-workspace {
+  gap: 16px;
+}
+.lx-inputs,
+.lx-results {
+  min-width: 0;
+}
+.lx-status {
+  margin-bottom: 2px;
+  padding: 11px 14px;
+  border: 1px solid var(--lx-line);
+  border-radius: 13px;
+  background: var(--lx-surface-soft);
+}
+.lx-status p {
+  margin: 0;
+  color: var(--lx-muted);
+  font-size: 13px;
+}
+.lx-status strong {
+  color: var(--lx-ink);
+}
+.block.lx-status .lx-status {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.lx-report {
+  padding: 18px;
+  border: 1px solid var(--lx-line);
+  border-radius: 18px;
+  background: var(--lx-surface);
+  box-shadow: var(--lx-shadow);
+  color: var(--lx-ink);
+}
+.lx-report-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 13px;
+}
+.lx-report-head h2 {
+  margin: 1px 0 0;
+  color: var(--lx-ink);
+  font-size: 20px;
+  letter-spacing: -.02em;
+}
+.lx-report-eyebrow {
+  margin: 0;
+  color: var(--lx-blue);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+.lx-report-metrics {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  column-gap: 6px;
+  color: var(--lx-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.lx-report-metrics strong {
+  color: var(--lx-ink);
+  font-size: 15px;
+}
+.lx-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+.lx-legend-chip {
+  padding: 5px 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: #26354a;
+  font-size: 11px;
+  line-height: 1.2;
+}
+.lx-legend-chip strong {
+  color: #26354a;
+}
+.lx-document {
+  min-height: 128px;
+  padding: 17px 18px;
+  border: 1px solid var(--lx-line);
+  border-radius: 14px;
+  background: var(--lx-surface-raised);
+  color: var(--lx-ink);
+  font-size: 16px;
+  line-height: 1.9;
+  white-space: pre-wrap;
+}
+.lx-document {
+  border-color: #36445e;
+  background: #111827;
+  color: #eef3ff;
+}
+.lx-entity {
+  padding: 2px 2px 1px;
+  border-radius: 3px;
+  color: inherit;
+  background: transparent;
+}
+.lx-tone-0 { background: #dbeafe; }
+.lx-tone-1 { background: #ede9fe; }
+.lx-tone-2 { background: #dcfce7; }
+.lx-tone-3 { background: #fef3c7; }
+.lx-tone-4 { background: #ffe4e6; }
+.lx-tone-5 { background: #cffafe; }
+mark.lx-tone-0 { background: rgba(96, 165, 250, .13); box-shadow: inset 0 -3px #60a5fa; }
+mark.lx-tone-1 { background: rgba(167, 139, 250, .13); box-shadow: inset 0 -3px #a78bfa; }
+mark.lx-tone-2 { background: rgba(74, 222, 128, .13); box-shadow: inset 0 -3px #4ade80; }
+mark.lx-tone-3 { background: rgba(251, 191, 36, .14); box-shadow: inset 0 -3px #fbbf24; }
+mark.lx-tone-4 { background: rgba(251, 113, 133, .13); box-shadow: inset 0 -3px #fb7185; }
+mark.lx-tone-5 { background: rgba(34, 211, 238, .13); box-shadow: inset 0 -3px #22d3ee; }
+.lx-legend-chip {
+  color: #172033;
+}
+.lx-legend-chip strong {
+  color: #172033;
+}
+.lx-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.lx-card {
+  min-width: 0;
+  padding: 13px 14px;
+  border: 1px solid var(--lx-line);
+  border-left-width: 4px;
+  border-radius: 13px;
+  background: var(--lx-surface-raised);
+}
+.lx-card-tone-0 { border-left-color: #60a5fa; }
+.lx-card-tone-1 { border-left-color: #a78bfa; }
+.lx-card-tone-2 { border-left-color: #4ade80; }
+.lx-card-tone-3 { border-left-color: #fbbf24; }
+.lx-card-tone-4 { border-left-color: #fb7185; }
+.lx-card-tone-5 { border-left-color: #22d3ee; }
+.lx-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lx-card-class {
+  overflow: hidden;
+  color: var(--lx-ink);
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .08em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.lx-grounding {
+  flex: 0 0 auto;
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 750;
+}
+.lx-grounded {
+  background: #e6f4ea;
+  color: #137333;
+}
+.lx-ungrounded {
+  background: #fce8e6;
+  color: #b3261e;
+}
+.lx-grounded {
+  background: #173524;
+  color: #81c995;
+}
+.lx-ungrounded {
+  background: #442320;
+  color: #f2aaa3;
+}
+.lx-card-text {
+  margin: 9px 0 0;
+  color: var(--lx-ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.lx-attributes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 9px 0 0;
+}
+.lx-attributes div {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px 7px;
+  border: 1px solid var(--lx-line);
+  border-radius: 999px;
+  background: var(--lx-surface);
+  font-size: 10px;
+}
+.lx-attributes dt {
+  color: var(--lx-muted);
+}
+.lx-attributes dt::after {
+  content: ":";
+}
+.lx-attributes dd {
+  margin: 0;
+  color: var(--lx-ink);
+  font-weight: 650;
+}
+.lx-empty-state {
+  display: grid;
+  gap: 3px;
+  margin-top: 12px;
+  padding: 17px;
+  border: 1px dashed var(--lx-line);
+  border-radius: 13px;
+  color: var(--lx-muted);
+  text-align: center;
+}
+.lx-empty-state strong {
+  color: var(--lx-ink);
+}
+#run-live {
+  min-height: 46px;
+  border-radius: 999px !important;
+  font-weight: 750;
+}
+.lx-results [role="tablist"] {
+  overflow-x: auto;
+  flex-wrap: nowrap;
+}
+.lx-results [role="tab"] {
+  flex: 0 0 auto;
+}
+.lx-depth-intro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 20px 0 10px;
+  padding: 18px 4px 4px;
+}
+.lx-depth-intro h2 {
+  margin: 2px 0 7px;
+  color: var(--lx-ink);
+  font-size: clamp(1.75rem, 3vw, 2.45rem);
+  letter-spacing: -.035em;
+}
+.lx-depth-intro p {
+  max-width: 780px;
+  margin: 0;
+  color: var(--lx-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.lx-depth-badges {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+}
+.lx-depth-badges span {
+  padding: 6px 10px;
+  border: 1px solid var(--lx-line);
+  border-radius: 999px;
+  color: var(--lx-blue);
+  background: var(--lx-surface);
+  font-size: 11px;
+  font-weight: 750;
+}
+div.form:has(#task-picker) {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.lx-depth-panel {
+  overflow: hidden;
+  border: 1px solid var(--lx-line);
+  border-radius: 22px;
+  background: var(--lx-surface);
+  box-shadow: var(--lx-shadow);
+  color: var(--lx-ink);
+}
+.lx-depth-overview {
+  display: grid;
+  grid-template-columns: minmax(145px, auto) minmax(125px, auto) 1fr;
+  gap: 1px;
+  border-bottom: 1px solid var(--lx-line);
+  background: var(--lx-line);
+}
+.lx-depth-meaning {
+  margin: 0;
+  padding: 9px 18px;
+  border-bottom: 1px solid var(--lx-line);
+  color: var(--lx-muted);
+  background: var(--lx-link-hover);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.lx-depth-meaning strong {
+  color: var(--lx-ink);
+}
+.lx-depth-stat,
+.lx-depth-classes {
+  min-width: 0;
+  margin: 0;
+  padding: 16px 18px;
+  background: var(--lx-surface);
+}
+.lx-depth-stat {
+  display: grid;
+  align-content: center;
+}
+.lx-depth-stat strong {
+  color: var(--lx-ink);
+  font-size: 25px;
+  letter-spacing: -.03em;
+  line-height: 1;
+}
+.lx-depth-stat-primary strong {
+  color: var(--lx-blue);
+}
+.lx-depth-stat span,
+.lx-depth-classes span {
+  margin-top: 5px;
+  color: var(--lx-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+.lx-depth-classes {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 22px;
+  list-style: none;
+}
+.lx-depth-classes li {
+  display: grid;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.lx-depth-class {
+  padding: 6px 9px;
+  border-radius: 10px;
+  color: #172033;
+}
+.lx-depth-classes strong {
+  color: #172033;
+  font-size: 17px;
+}
+.lx-depth-class span,
+.lx-depth-legend-chip strong {
+  color: #26354a;
+}
+.lx-depth-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(330px, .8fr);
+  min-height: 650px;
+}
+.lx-depth-reader {
+  min-width: 0;
+  padding: 22px;
+  border-right: 1px solid var(--lx-line);
+  background: var(--lx-surface);
+}
+.lx-depth-reader header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+.lx-reader-actions {
+  display: grid;
+  flex: 0 0 auto;
+  justify-items: end;
+  gap: 8px;
+}
+.lx-mark-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px;
+  border: 1px solid var(--lx-line);
+  border-radius: 999px;
+  background: var(--lx-surface-soft);
+}
+.lx-mark-nav button {
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 7px 11px;
+  border: 1px solid var(--lx-line);
+  border-radius: 999px;
+  color: var(--lx-ink);
+  background: var(--lx-surface);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 760;
+  cursor: pointer;
+}
+.lx-mark-nav button:hover:not(:disabled),
+.lx-mark-nav button:focus-visible {
+  border-color: var(--lx-blue);
+  outline: 2px solid var(--lx-focus-ring);
+  outline-offset: 1px;
+  color: var(--lx-blue);
+}
+.lx-mark-nav button:disabled {
+  opacity: .42;
+  cursor: default;
+}
+.lx-mark-nav output {
+  min-width: 76px;
+  color: var(--lx-muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 760;
+  text-align: center;
+}
+.lx-depth-reader h3,
+.lx-new-phase h3 {
+  margin: 2px 0 0;
+  color: var(--lx-ink);
+  font-size: 17px;
+  letter-spacing: -.015em;
+}
+.lx-depth-kicker {
+  margin: 0;
+  color: var(--lx-blue);
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.lx-next-new,
+.lx-next-new:visited {
+  flex: 0 0 auto;
+  color: var(--lx-blue) !important;
+  font-size: 11px;
+  font-weight: 750;
+  text-decoration: none !important;
+}
+.lx-no-new-jump {
+  color: var(--lx-muted);
+  font-size: 11px;
+}
+.lx-reader-help {
+  margin: 8px 0 12px;
+  color: var(--lx-muted);
+  font-size: 11px;
+}
+.lx-depth-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 11px;
+}
+.lx-depth-legend-chip,
+.lx-depth-legend-new {
+  padding: 5px 8px;
+  border-radius: 999px;
+  color: #26354a;
+  font-size: 10px;
+  line-height: 1.2;
+}
+.lx-depth-legend-new {
+  border: 1px dashed var(--lx-purple);
+  color: var(--lx-purple);
+  background: var(--lx-surface);
+  font-weight: 750;
+}
+.lx-depth-legend-chip,
+.lx-depth-class {
+  color: #172033;
+}
+.lx-class-lens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+}
+.lx-class-lens legend {
+  width: 100%;
+  margin-bottom: 4px;
+  color: var(--lx-muted);
+  font-size: 10px;
+  font-weight: 760;
+}
+.lx-class-lens input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.lx-class-lens label {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 5px 9px;
+  border: 1px solid var(--lx-line);
+  border-radius: 999px;
+  color: var(--lx-muted);
+  background: var(--lx-surface);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lx-class-lens input:checked + label {
+  border-color: var(--lx-blue);
+  color: var(--lx-blue);
+  background: var(--lx-link-hover);
+}
+.lx-class-lens input:focus-visible + label {
+  outline: 2px solid var(--lx-focus-ring);
+  outline-offset: 2px;
+}
+.lx-act-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0 0 10px;
+}
+.lx-act-nav a,
+.lx-act-nav a:visited {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 4px 8px;
+  border: 1px solid var(--lx-line);
+  border-radius: 999px;
+  color: var(--lx-muted) !important;
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none !important;
+}
+.lx-depth-text {
+  overflow: auto;
+  height: 560px;
+  margin: 0;
+  padding: 20px;
+  border: 1px solid var(--lx-line);
+  border-radius: 15px;
+  background: var(--lx-surface-soft);
+  color: var(--lx-ink);
+  font-family: ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  font-size: 14px;
+  line-height: 1.8;
+  scroll-behavior: auto;
+  white-space: pre-wrap;
+  word-break: normal;
+}
+.lx-depth-text {
+  background: #0e1524;
+}
+.lx-depth-mark {
+  position: relative;
+  scroll-margin-top: 90px;
+  padding: 1px 0;
+  border-radius: 2px;
+  color: inherit;
+  background: rgba(66, 133, 244, .14);
+  box-shadow: inset 0 -2px #5b8def;
+  cursor: help;
+}
+.lx-depth-mark.lx-tone-0 {
+  border-left: 3px solid #60a5fa;
+}
+.lx-depth-mark.lx-tone-1 {
+  border: 1px dotted #a78bfa;
+}
+.lx-depth-mark.lx-tone-2 {
+  border-radius: 999px;
+}
+.lx-depth-mark:focus,
+.lx-depth-mark:hover {
+  outline: 3px solid var(--lx-focus-ring);
+  outline-offset: 2px;
+}
+.lx-depth-mark:focus::after,
+.lx-depth-mark:hover::after {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  bottom: calc(100% + 7px);
+  width: max-content;
+  max-width: min(320px, 78vw);
+  padding: 8px 10px;
+  border: 1px solid var(--lx-line);
+  border-radius: 9px;
+  background: var(--lx-surface);
+  box-shadow: var(--lx-shadow);
+  color: var(--lx-ink);
+  content: attr(aria-label);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: normal;
+}
+.lx-depth-mark[data-new="true"] {
+  text-decoration-line: underline;
+  text-decoration-style: double;
+  text-decoration-color: var(--lx-purple);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+.lx-depth-reader[data-active-class="character"]
+  .lx-depth-mark:not([data-class="character"]),
+.lx-depth-reader[data-active-class="emotion"]
+  .lx-depth-mark:not([data-class="emotion"]),
+.lx-depth-reader[data-active-class="relationship"]
+  .lx-depth-mark:not([data-class="relationship"]) {
+  background: transparent !important;
+  box-shadow: none !important;
+  text-decoration: none;
+}
+.lx-depth-mark:target {
+  outline: 3px solid #f9ab00;
+  outline-offset: 3px;
+}
+.lx-depth-mark:target::after {
+  top: calc(100% + 7px);
+  bottom: auto;
+}
+.lx-act-anchor {
+  scroll-margin-top: 16px;
+}
+.lx-skip-reader,
+.lx-skip-reader:visited {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+.lx-skip-reader:focus-visible {
+  position: static !important;
+  display: inline-flex;
+  width: auto !important;
+  height: auto !important;
+  margin: 9px 0 0 !important;
+  padding: 5px 8px !important;
+  overflow: visible !important;
+  clip: auto !important;
+  border: 1px solid var(--lx-blue) !important;
+  border-radius: 999px;
+  color: var(--lx-blue) !important;
+  font-size: 10px;
+  font-weight: 750;
+  text-decoration: none !important;
+  white-space: normal !important;
+}
+.lx-depth-side {
+  min-width: 0;
+  background: var(--lx-surface-soft);
+}
+.lx-depth-chart-stage {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--lx-line);
+  background:
+    radial-gradient(circle at 92% 0%, rgba(109, 74, 255, .08), transparent 24rem),
+    var(--lx-surface-soft);
+}
+.lx-depth-chart,
+.lx-new-phase,
+.lx-method {
+  margin: 0;
+  padding: 20px;
+  border-bottom: 1px solid var(--lx-line);
+}
+.lx-depth-chart-stage .lx-depth-chart {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+}
+.lx-depth-chart-narrow {
+  display: none !important;
+}
+figure.lx-depth-chart-narrow text {
+  font-size: 17px;
+}
+figure.lx-depth-chart-narrow .lx-chart-delta,
+figure.lx-depth-chart-narrow .lx-depth-zero-label {
+  font-size: 14px;
+}
+.lx-depth-chart figcaption {
+  color: var(--lx-ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+.lx-depth-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 6px;
+  overflow: visible;
+}
+.lx-depth-line {
+  fill: none;
+  stroke: var(--lx-blue);
+  stroke-width: 3;
+}
+.lx-depth-zero-line {
+  stroke: var(--lx-line);
+  stroke-width: 2;
+}
+.lx-depth-chart .lx-depth-zero-label {
+  fill: var(--lx-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.lx-depth-chart circle {
+  fill: var(--lx-surface);
+  stroke: var(--lx-blue);
+  stroke-width: 3;
+}
+.lx-depth-chart [data-selected="true"] circle {
+  fill: #7c5cff;
+  stroke: #7c5cff;
+}
+.lx-depth-chart text {
+  fill: var(--lx-muted);
+  font-size: 16px;
+  font-weight: 650;
+}
+.lx-depth-chart .lx-chart-delta {
+  fill: var(--lx-purple);
+  font-size: 12px;
+  font-weight: 800;
+}
+.lx-chart-note {
+  margin: 4px 0 0;
+  color: var(--lx-muted);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+.lx-new-phase ul {
+  display: grid;
+  gap: 8px;
+  max-height: 220px;
+  margin: 13px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.lx-new-phase li {
+  min-width: 0;
+}
+.lx-new-result,
+.lx-new-result:visited {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 3px 8px;
+  padding: 10px 11px;
+  border: 1px solid var(--lx-line);
+  border-radius: 11px;
+  background: var(--lx-surface);
+  color: inherit !important;
+  text-decoration: none !important;
+}
+.lx-new-result:hover,
+.lx-new-result:focus-visible {
+  border-color: var(--lx-blue);
+  outline: 2px solid transparent;
+  background: var(--lx-link-hover);
+}
+.lx-new-phase q {
+  overflow: hidden;
+  color: var(--lx-ink);
+  font-size: 12px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lx-new-phase small {
+  grid-column: 2;
+  color: var(--lx-muted);
+  font-size: 10px;
+}
+.lx-new-summary {
+  margin: 6px 0 0;
+  color: var(--lx-muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+.lx-new-class {
+  padding: 3px 5px;
+  border-radius: 5px;
+  color: #26354a;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.lx-empty-delta {
+  display: block !important;
+  color: var(--lx-muted);
+  font-size: 12px;
+}
+.lx-method {
+  border-bottom: 0;
+  color: var(--lx-muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+.lx-method summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--lx-ink);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.lx-method-list {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+  padding-left: 16px;
+}
+.lx-method dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin: 11px 0;
+}
+.lx-method dl div {
+  padding: 8px;
+  border: 1px solid var(--lx-line);
+  border-radius: 9px;
+  background: var(--lx-surface);
+}
+.lx-method dt {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.lx-method dd {
+  overflow: hidden;
+  margin: 2px 0 0;
+  color: var(--lx-ink);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lx-chunk-panel {
+  overflow: hidden;
+  border: 1px solid var(--lx-line);
+  border-radius: 22px;
+  background: var(--lx-surface);
+  box-shadow: var(--lx-shadow);
+  color: var(--lx-ink);
+}
+.lx-chunk-overview {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.lx-chunk-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(280px, .7fr);
+}
+.lx-chunk-main {
+  min-width: 0;
+  padding: 22px;
+  border-right: 1px solid var(--lx-line);
+}
+.lx-chunk-main > h2 {
+  margin: 3px 0 7px;
+  color: var(--lx-ink);
+  font-size: 20px;
+  letter-spacing: -.025em;
+}
+.lx-chunk-main > p:not(.lx-depth-kicker) {
+  margin: 0;
+  color: var(--lx-muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.lx-chunk-comparison {
+  margin-top: 17px;
+  padding: 17px;
+  border: 1px solid var(--lx-line);
+  border-radius: 15px;
+  background: var(--lx-surface-soft);
+}
+.lx-chunk-comparison h3 {
+  margin: 3px 0 12px;
+  color: var(--lx-ink);
+  font-size: 15px;
+}
+.lx-chunk-chart {
+  margin: 0 0 12px;
+  padding: 13px;
+  border: 1px solid var(--lx-line);
+  border-radius: 12px;
+  background: var(--lx-surface);
+}
+.lx-chart-subtitle {
+  margin: 2px 0 0 !important;
+  color: var(--lx-muted);
+  font-size: 10px !important;
+  font-weight: 650 !important;
+  text-align: left !important;
+}
+.lx-chunk-chart figcaption {
+  color: var(--lx-ink);
+  font-size: 12px;
+  font-weight: 800;
+}
+.lx-chunk-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.lx-chunk-gridline {
+  stroke: var(--lx-line);
+  stroke-width: 1;
+}
+.lx-chunk-y-axis {
+  stroke: var(--lx-muted);
+  stroke-width: 1.5;
+}
+.lx-chunk-range {
+  stroke: var(--lx-blue);
+  stroke-width: 7;
+  stroke-linecap: round;
+  opacity: .28;
+}
+.lx-chunk-mean-line {
+  fill: none;
+  stroke: var(--lx-purple);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lx-chunk-mean-tick {
+  stroke: var(--lx-blue);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.lx-chunk-range-row circle {
+  fill: var(--lx-surface);
+  stroke: var(--lx-blue);
+  stroke-width: 4;
+}
+.lx-chunk-range-row[data-selected="true"] circle {
+  fill: var(--lx-purple);
+  stroke: var(--lx-purple);
+}
+.lx-chunk-range-row text {
+  fill: var(--lx-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.lx-chunk-range-row .lx-chunk-mean-label {
+  fill: var(--lx-ink);
+  font-size: 14px;
+  font-weight: 850;
+}
+.lx-chunk-range-row .lx-chunk-range-label {
+  fill: var(--lx-muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+.lx-chunk-range-row .lx-chunk-mean-label,
+.lx-chunk-range-row .lx-chunk-range-label {
+  paint-order: stroke;
+  stroke: var(--lx-surface);
+  stroke-linejoin: round;
+  stroke-width: 4px;
+}
+.lx-chunk-range-row .lx-chunk-call-label,
+.lx-chunk-y-tick {
+  fill: var(--lx-muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+.lx-chunk-y-title,
+.lx-chunk-x-title {
+  fill: var(--lx-muted);
+  font-size: 11px;
+  font-weight: 750;
+}
+.lx-chunk-chart > p {
+  margin: -4px 0 0;
+  color: var(--lx-muted);
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+}
+.lx-chunk-chart > .lx-chunk-spread-note {
+  margin-top: 5px;
+  font-weight: 600;
+}
+.lx-chunk-bars {
+  display: none;
+  margin: 0 0 10px;
+  padding: 12px;
+  border: 1px solid var(--lx-line);
+  border-radius: 12px;
+  background: var(--lx-surface);
+}
+.lx-chunk-bars figcaption {
+  color: var(--lx-ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+.lx-chunk-bars > p {
+  margin: 3px 0 0;
+  color: var(--lx-muted);
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+.lx-bar-list {
+  display: grid;
+  gap: 7px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.lx-bar-row {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  overflow: hidden;
+  padding: 8px 10px;
+  border: 1px solid var(--lx-line);
+  border-radius: 10px;
+  background: var(--lx-surface-raised);
+}
+.lx-bar-row::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--lx-bar);
+  background: rgba(11, 87, 208, .04);
+  content: "";
+}
+.lx-bar-row::before {
+  background: rgba(138, 180, 248, .12);
+}
+.lx-bar-row[data-selected="true"] {
+  border-color: var(--lx-purple);
+  box-shadow: inset 3px 0 0 var(--lx-purple);
+}
+.lx-bar-row[data-selected="true"]::before {
+  background: rgba(109, 74, 255, .06);
+}
+.lx-bar-row[data-selected="true"]::before {
+  background: rgba(181, 164, 255, .16);
+}
+.lx-bar-head {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  line-height: 1.2;
+}
+.lx-bar-size {
+  min-width: 0;
+  color: var(--lx-ink);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+.lx-bar-mean {
+  flex: 0 0 auto;
+  color: var(--lx-blue);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 850;
+}
+.lx-bar-row[data-selected="true"] .lx-bar-mean {
+  color: var(--lx-purple);
+}
+.lx-bar-meta {
+  position: relative;
+  margin: 2px 0 0;
+  color: var(--lx-muted);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+.lx-pipeline {
+  margin-top: 17px;
+  padding: 17px;
+  overflow: hidden;
+  border: 1px solid var(--lx-line);
+  border-radius: 15px;
+  background:
+    radial-gradient(circle at 94% 0%, rgba(109, 74, 255, .10), transparent 18rem),
+    var(--lx-surface-soft);
+}
+.lx-pipeline-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.lx-pipeline-heading h3 {
+  margin: 3px 0 0;
+  color: var(--lx-ink);
+  font-size: 15px;
+}
+.lx-pipeline-heading > span {
+  flex: 0 0 auto;
+  padding: 5px 8px;
+  border: 1px solid var(--lx-line);
+  border-radius: 999px;
+  color: var(--lx-blue);
+  background: var(--lx-surface);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.lx-pipeline-flow {
+  display: grid;
+  grid-template-columns:
+    minmax(105px, 1fr) 28px minmax(105px, 1fr) 28px
+    minmax(105px, 1fr) 28px minmax(105px, 1fr);
+  align-items: stretch;
+  gap: 4px;
+  margin-top: 14px;
+}
+.lx-pipeline-stage {
+  display: grid;
+  min-width: 0;
+  min-height: 126px;
+  align-content: center;
+  justify-items: center;
+  padding: 12px 8px;
+  border: 1px solid var(--lx-line);
+  border-radius: 12px;
+  background: var(--lx-surface);
+  text-align: center;
+}
+.lx-pipeline-stage strong {
+  margin-top: 9px;
+  color: var(--lx-ink);
+  font-size: 11px;
+}
+.lx-pipeline-stage small {
+  margin-top: 3px;
+  color: var(--lx-muted);
+  font-size: 9px;
+  line-height: 1.35;
+}
+.lx-pipeline-connector {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: var(--lx-blue);
+}
+.lx-pipeline-connector::before {
+  position: absolute;
+  right: 0;
+  left: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--lx-line);
+  content: "";
+}
+.lx-pipeline-connector span {
+  position: relative;
+  z-index: 1;
+  padding-left: 11px;
+  background: var(--lx-surface-soft);
+  font-size: 15px;
+}
+.lx-pipeline-dot {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  top: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lx-purple);
+  box-shadow: 0 0 0 3px rgba(109, 74, 255, .12);
+  animation: lx-pipeline-travel 2.8s ease-in-out infinite;
+}
+.lx-pipeline-connector:nth-child(4) .lx-pipeline-dot {
+  animation-delay: .55s;
+}
+.lx-pipeline-connector:nth-child(6) .lx-pipeline-dot {
+  animation-delay: 1.1s;
+}
+@keyframes lx-pipeline-travel {
+  0%, 18% { opacity: 0; transform: translateX(0); }
+  28%, 72% { opacity: 1; }
+  82%, 100% { opacity: 0; transform: translateX(22px); }
+}
+.lx-pipeline-document {
+  display: grid;
+  width: 42px;
+  gap: 4px;
+  padding: 9px 7px;
+  border: 2px solid var(--lx-blue);
+  border-radius: 5px;
+  background: rgba(66, 133, 244, .08);
+  box-shadow: 5px 5px 0 rgba(66, 133, 244, .10);
+}
+.lx-pipeline-document i {
+  height: 2px;
+  border-radius: 2px;
+  background: var(--lx-blue);
+  opacity: .55;
+}
+.lx-pipeline-document i:last-child {
+  width: 63%;
+}
+.lx-pipeline-chunks {
+  display: grid;
+  grid-template-columns: repeat(3, 15px);
+  gap: 4px;
+}
+.lx-pipeline-chunks i {
+  height: 22px;
+  border: 1px solid var(--lx-blue);
+  border-radius: 3px;
+  background: rgba(66, 133, 244, .10);
+}
+.lx-pipeline-chunks i:nth-child(2n) {
+  border-color: var(--lx-purple);
+  background: rgba(109, 74, 255, .10);
+}
+.lx-pipeline-workers {
+  display: grid;
+  grid-template-columns: repeat(3, 13px);
+  gap: 5px;
+}
+.lx-pipeline-workers i {
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+  background: var(--lx-blue);
+  box-shadow: 0 0 0 3px rgba(66, 133, 244, .10);
+  animation: lx-worker-pulse 1.8s ease-in-out infinite alternate;
+}
+.lx-pipeline-workers i:nth-child(2),
+.lx-pipeline-workers i:nth-child(5) {
+  animation-delay: .35s;
+}
+.lx-pipeline-workers i:nth-child(3) {
+  animation-delay: .7s;
+}
+.lx-pipeline-workers b {
+  color: var(--lx-muted);
+  font-size: 13px;
+  line-height: 8px;
+}
+@keyframes lx-worker-pulse {
+  from { opacity: .42; transform: scale(.88); }
+  to { opacity: 1; transform: scale(1); }
+}
+.lx-pipeline-merge {
+  position: relative;
+  width: 50px;
+  height: 40px;
+}
+.lx-pipeline-merge::after {
+  position: absolute;
+  right: 5px;
+  bottom: 2px;
+  width: 27px;
+  height: 22px;
+  border: 2px solid var(--lx-purple);
+  border-radius: 6px;
+  background: rgba(109, 74, 255, .11);
+  box-shadow: 0 0 18px rgba(109, 74, 255, .18);
+  content: "";
+}
+.lx-pipeline-merge i {
+  position: absolute;
+  left: 2px;
+  width: 22px;
+  height: 4px;
+  border-radius: 5px;
+  background: var(--lx-blue);
+}
+.lx-pipeline-merge i:nth-child(1) { top: 3px; }
+.lx-pipeline-merge i:nth-child(2) { top: 13px; width: 29px; }
+.lx-pipeline-merge i:nth-child(3) { top: 23px; width: 17px; }
+.lx-pipeline-merge i:nth-child(4) { top: 33px; width: 25px; }
+.lx-pipeline-note {
+  margin: 10px 0 0;
+  color: var(--lx-muted);
+  font-size: 9px;
+  line-height: 1.4;
+  text-align: center;
+}
+.lx-chunk-summary-wrap {
+  max-width: 100%;
+  margin-top: 12px;
+  overflow-x: auto;
+}
+.lx-chunk-summary {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  color: var(--lx-ink);
+  font-size: 12px;
+  text-align: left;
+}
+.lx-chunk-summary caption {
+  margin-bottom: 7px;
+  color: var(--lx-muted);
+  font-size: 10px;
+  font-weight: 800;
+  text-align: left;
+}
+.lx-chunk-summary th,
+.lx-chunk-summary td {
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--lx-line);
+  font-variant-numeric: tabular-nums;
+}
+.lx-chunk-summary thead th {
+  color: var(--lx-muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+.lx-chunk-summary tbody th {
+  border-left: 3px solid transparent;
+  font-weight: 800;
+}
+.lx-chunk-summary tbody tr[data-selected="true"] {
+  background: rgba(109, 74, 255, .08);
+}
+.lx-chunk-summary tbody tr[data-selected="true"] th {
+  border-left-color: var(--lx-purple);
+  color: var(--lx-purple);
+}
+.lx-chunk-reader {
+  margin-top: 17px;
+  overflow: hidden;
+  border: 1px solid var(--lx-line);
+  border-radius: 15px;
+  border-right: 1px solid var(--lx-line);
+}
+.lx-chunk-reader h3 {
+  margin: 3px 0 0;
+  color: var(--lx-ink);
+  font-size: 15px;
+}
+.lx-chunk-reader .lx-depth-text {
+  height: 560px;
+  margin-top: 10px;
+}
+.lx-chunk-union-meta {
+  margin: 6px 0 0;
+  color: var(--lx-muted);
+  font-size: 11px;
+}
+.lx-chunk-union-meta strong {
+  color: var(--lx-purple);
+}
+.lx-chunk-union-meta span {
+  margin-left: 5px;
+}
+.lx-chunk-side {
+  min-width: 0;
+  background: var(--lx-surface-soft);
+}
+.lx-chunk-side > section {
+  padding: 20px;
+  border-bottom: 1px solid var(--lx-line);
+}
+.lx-chunk-side h3 {
+  margin: 3px 0 7px;
+  color: var(--lx-ink);
+  font-size: 18px;
+}
+.lx-chunk-side p:not(.lx-depth-kicker) {
+  margin: 0;
+  color: var(--lx-muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+.lx-live-bridge {
+  margin: 12px 4px 14px;
+  padding-top: 8px;
+}
+.lx-live-bridge h2 {
+  margin: 0;
+  color: var(--lx-ink);
+  font-size: 21px;
+  letter-spacing: -.02em;
+}
+.lx-live-bridge p {
+  margin: 5px 0 0;
+  color: var(--lx-muted);
+  font-size: 13px;
+}
+.lx-depth-unavailable {
+  margin: 18px 0;
+  padding: 16px;
+  border: 1px dashed var(--lx-line);
+  border-radius: 15px;
+  color: var(--lx-muted);
+  background: var(--lx-surface-soft);
+}
+.lx-sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+.footer-note {
+  color: var(--lx-muted);
+  font-size: 12px;
+  text-align: center;
+}
+@media (min-width: 721px) and (max-width: 1050px) {
+  .lx-depth-intro {
+    display: block;
+  }
+  .lx-depth-intro > div:first-child {
+    max-width: 780px;
+  }
+  .lx-depth-badges {
+    justify-content: flex-start;
+    margin-top: 14px;
+  }
+  .lx-depth-panel,
+  .lx-chunk-panel {
+    border-radius: 18px;
+  }
+  .lx-depth-overview,
+  .lx-chunk-overview {
+    grid-template-columns: 1fr 1fr;
+  }
+  .lx-depth-classes {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  .lx-depth-grid,
+  .lx-chunk-grid {
+    display: block;
+    min-height: 0;
+  }
+  .lx-depth-reader,
+  .lx-chunk-main {
+    border-right: 0;
+    border-bottom: 1px solid var(--lx-line);
+  }
+  .lx-depth-reader header {
+    display: block;
+  }
+  .lx-reader-actions {
+    justify-items: start;
+    margin-top: 12px;
+  }
+  .lx-mark-nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .lx-mark-nav output {
+    flex: 1 1 auto;
+  }
+  .lx-pipeline {
+    padding: 16px;
+  }
+  .lx-pipeline-heading {
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: flex-start;
+  }
+  .lx-pipeline-heading > span {
+    display: none;
+  }
+  .lx-pipeline-flow {
+    grid-template-columns: 1fr;
+    gap: 2px;
+    margin-top: 11px;
+  }
+  .lx-pipeline-stage {
+    position: relative;
+    display: grid;
+    min-height: 0;
+    grid-template-columns: 14px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: center;
+    justify-items: start;
+    padding: 7px 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+  }
+  .lx-pipeline-stage > div {
+    display: none;
+  }
+  .lx-pipeline-stage::before {
+    z-index: 1;
+    grid-column: 1;
+    grid-row: 1 / 3;
+    align-self: start;
+    width: 8px;
+    height: 8px;
+    margin-top: 5px;
+    border: 2px solid var(--lx-surface-soft);
+    border-radius: 50%;
+    background: var(--lx-blue);
+    box-shadow: 0 0 0 1px var(--lx-blue);
+    content: "";
+  }
+  .lx-pipeline-stage:not(.lx-pipeline-result)::after {
+    position: absolute;
+    z-index: 0;
+    top: 17px;
+    bottom: -8px;
+    left: 3px;
+    width: 1px;
+    background: var(--lx-line);
+    content: "";
+  }
+  .lx-pipeline-result::before {
+    background: var(--lx-purple);
+    box-shadow: 0 0 0 1px var(--lx-purple);
+  }
+  .lx-pipeline-stage strong {
+    grid-column: 2;
+    margin-top: 0;
+    font-size: 12.5px;
+  }
+  .lx-pipeline-stage small {
+    grid-column: 2;
+    margin-top: 2px;
+    font-size: 10.5px;
+  }
+  .lx-pipeline-connector {
+    display: none;
+  }
+  .lx-pipeline-note {
+    margin-top: 8px;
+    text-align: left;
+  }
+  .lx-chunk-side > section,
+  .lx-chunk-side .lx-method {
+    padding: 18px 22px;
+  }
+}
+@media (max-width: 720px) {
+  .gradio-container { padding-top: 12px !important; }
+  .lx-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 16px;
+    border-radius: 17px;
+  }
+  .lx-hero h1 { font-size: 2.15rem; }
+  .lx-concept-overview {
+    margin: 12px auto 0;
+    padding: 15px 14px 16px;
+    border-radius: 17px;
+  }
+  .lx-concept-shell {
+    margin-top: 10px;
+    border-radius: 13px;
+  }
+  .lx-concept-frame {
+    height: 220px;
+    aspect-ratio: auto;
+  }
+  .lx-hero p:not(.lx-eyebrow) {
+    margin-top: 7px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .lx-hero-detail { display: none; }
+  .lx-hero .lx-eyebrow {
+    font-size: 10.5px;
+    letter-spacing: .09em;
+  }
+  .lx-links {
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .lx-links a {
+    min-height: 44px;
+    padding: 7px 11px;
+    font-size: 12px;
+  }
+  .lx-demo-qr { display: none; }
+  #lab-tabs { margin-top: 14px; }
+  #pass-tabs > .tab-wrapper > .tab-container,
+  #chunk-tabs > .tab-wrapper > .tab-container {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  #lab-tabs > .tab-wrapper > .tab-container {
+    min-height: 70px;
+    gap: 6px;
+    padding: 6px;
+    overflow: visible;
+  }
+  #lab-tabs > .tab-wrapper > .tab-container [role="tab"],
+  #pass-tabs > .tab-wrapper > .tab-container [role="tab"],
+  #chunk-tabs > .tab-wrapper > .tab-container [role="tab"] {
+    min-height: 44px;
+  }
+  #pass-tabs > .tab-wrapper > .tab-container button,
+  #chunk-tabs > .tab-wrapper > .tab-container button {
+    min-width: 52px;
+    padding-inline: 5px !important;
+    font-size: 11px !important;
+  }
+  #lab-tabs > .tab-wrapper > .tab-container button {
+    min-height: 58px;
+    padding: 9px 7px !important;
+    font-size: 13px !important;
+  }
+  #task-picker { padding: 11px 12px 8px; }
+  .lx-inputs .cm-editor { max-height: 180px; }
+  .lx-inputs .cm-scroller { overflow: auto; }
+  .lx-report { padding: 13px; }
+  .lx-report-head { gap: 10px; }
+  .lx-document { min-height: 118px; padding: 14px; font-size: 15px; }
+  .lx-cards { grid-template-columns: 1fr; }
+  .lx-depth-intro {
+    display: block;
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+  .lx-depth-intro h2 {
+    margin-bottom: 5px;
+    font-size: 1.55rem;
+    line-height: 1.08;
+  }
+  .lx-depth-intro p:not(.lx-eyebrow) {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .lx-depth-badges { justify-content: flex-start; margin-top: 12px; }
+  .lx-depth-panel { border-radius: 17px; }
+  .lx-depth-overview { grid-template-columns: 1fr 1fr; }
+  .lx-depth-classes {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    gap: 18px;
+    overflow-x: auto;
+  }
+  .lx-depth-grid { display: block; min-height: 0; }
+  .lx-depth-reader { padding: 14px; border-right: 0; border-bottom: 1px solid var(--lx-line); }
+  .lx-depth-reader header { display: block; }
+  .lx-reader-actions { justify-items: start; margin-top: 10px; }
+  .lx-mark-nav { width: 100%; justify-content: space-between; }
+  .lx-mark-nav output { flex: 1 1 auto; }
+  .lx-next-new, .lx-no-new-jump { display: inline-block; margin-top: 6px; }
+  .lx-class-lens label { min-height: 44px; padding: 8px 11px; }
+  .lx-act-nav a, .lx-act-nav a:visited { min-height: 44px; padding: 8px 11px; }
+  .lx-depth-text { height: 470px; padding: 15px; font-size: 14px; }
+  .lx-depth-chart-stage { padding: 15px 12px; }
+  .lx-depth-chart-wide { display: none !important; }
+  .lx-depth-chart-narrow { display: block !important; }
+  .lx-depth-chart, .lx-new-phase, .lx-method { padding: 15px; }
+  .lx-chunk-panel { border-radius: 17px; }
+  .lx-chunk-overview { grid-template-columns: 1fr 1fr; }
+  .lx-chunk-grid { display: block; }
+  .lx-chunk-main { padding: 14px; border-right: 0; border-bottom: 1px solid var(--lx-line); }
+  .lx-pipeline {
+    padding: 14px;
+  }
+  .lx-pipeline-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 6px 10px;
+  }
+  .lx-pipeline-heading h3 {
+    font-size: 13.5px;
+    line-height: 1.3;
+  }
+  .lx-pipeline-heading > span {
+    display: none;
+  }
+  .lx-pipeline-flow {
+    grid-template-columns: 1fr;
+    gap: 2px;
+    margin-top: 10px;
+  }
+  .lx-pipeline-stage {
+    position: relative;
+    display: grid;
+    min-height: 0;
+    grid-template-columns: 14px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: center;
+    justify-items: start;
+    padding: 6px 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+  }
+  .lx-pipeline-stage > div {
+    display: none;
+  }
+  .lx-pipeline-stage::before {
+    z-index: 1;
+    grid-column: 1;
+    grid-row: 1 / 3;
+    align-self: start;
+    width: 8px;
+    height: 8px;
+    margin-top: 5px;
+    border: 2px solid var(--lx-surface-soft);
+    border-radius: 50%;
+    background: var(--lx-blue);
+    box-shadow: 0 0 0 1px var(--lx-blue);
+    content: "";
+  }
+  .lx-pipeline-stage:not(.lx-pipeline-result)::after {
+    position: absolute;
+    z-index: 0;
+    top: 17px;
+    bottom: -8px;
+    left: 3px;
+    width: 1px;
+    background: var(--lx-line);
+    content: "";
+  }
+  .lx-pipeline-result::before {
+    background: var(--lx-purple);
+    box-shadow: 0 0 0 1px var(--lx-purple);
+  }
+  .lx-pipeline-stage strong {
+    grid-column: 2;
+    margin-top: 0;
+    font-size: 12.5px;
+  }
+  .lx-pipeline-stage small {
+    grid-column: 2;
+    margin-top: 2px;
+    font-size: 10.5px;
+    line-height: 1.3;
+  }
+  .lx-pipeline-connector { display: none; }
+  .lx-pipeline-note {
+    margin-top: 7px;
+    font-size: 10.5px;
+    text-align: left;
+  }
+  .lx-chunk-comparison {
+    margin-right: -14px;
+    margin-left: -14px;
+    padding: 10px 4px;
+    border-right: 0;
+    border-left: 0;
+    border-radius: 0;
+  }
+  .lx-chunk-chart { padding: 8px 2px; }
+  .lx-chunk-chart-wide { display: none; }
+  .lx-chunk-bars { display: block; }
+  .lx-chunk-summary-wrap { display: none; }
+  .lx-chunk-summary {
+    display: block;
+    min-width: 0;
+    font-size: 13px;
+  }
+  .lx-chunk-summary caption {
+    display: block;
+    width: 100%;
+    margin: 0 0 8px;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+  .lx-chunk-summary thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+  .lx-chunk-summary tbody {
+    display: grid;
+    gap: 9px;
+  }
+  .lx-chunk-summary tbody tr {
+    display: grid;
+    gap: 4px;
+    padding: 12px;
+    border: 1px solid var(--lx-line);
+    border-radius: 12px;
+    background: var(--lx-surface);
+  }
+  .lx-chunk-summary th,
+  .lx-chunk-summary td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+    border: 0;
+    text-align: right;
+  }
+  .lx-chunk-summary tbody th {
+    display: block;
+    padding-bottom: 7px;
+    border-bottom: 1px solid var(--lx-line);
+    border-left: 0;
+    color: var(--lx-blue);
+    font-size: 15px;
+    text-align: left;
+  }
+  .lx-chunk-summary td::before {
+    color: var(--lx-muted);
+    content: attr(data-label);
+    font-size: 11px;
+    font-weight: 700;
+    text-align: left;
+  }
+  .lx-chunk-summary tbody tr[data-selected="true"] {
+    border-color: var(--lx-purple);
+    background: rgba(109, 74, 255, .07);
+  }
+  .lx-chunk-reader .lx-depth-text { height: 470px; }
+  .lx-chunk-side > section { padding: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lx-depth-text { scroll-behavior: auto; }
+  .lx-star-count:not([hidden]),
+  .lx-pipeline-dot,
+  .lx-pipeline-workers i {
+    animation: none;
+  }
+  .lx-pipeline-dot {
+    left: calc(50% - 3px);
+    opacity: 1;
+  }
+}
+"""
+
+_THEME = gr.themes.Soft(primary_hue="blue", neutral_hue="slate").set(
+    body_background_fill="#0b1020",
+    body_background_fill_dark="#0b1020",
+    block_label_background_fill="transparent",
+    block_label_background_fill_dark="transparent",
+    block_label_text_color="#eef3ff",
+    block_label_text_color_dark="#eef3ff",
+    block_label_padding="0",
+    block_label_margin="0 0 6px 0",
+    block_label_radius="0px",
+    button_primary_background_fill="#0b57d0",
+    button_primary_background_fill_dark="#2563eb",
+    button_primary_background_fill_hover="#0842a0",
+    button_primary_background_fill_hover_dark="#3b82f6",
+)
+
+
+def _python_snippet(
+    source: str,
+    prompt: str,
+    example_text: str,
+    example_extractions: list[dict[str, Any]],
+) -> str:
+    extraction_lines = []
+    for item in example_extractions:
+        extraction_lines.append(
+            "            lx.data.Extraction(\n"
+            f'                extraction_class={item["extraction_class"]!r},\n'
+            f'                extraction_text={item["extraction_text"]!r},\n'
+            f'                attributes={pformat(item["attributes"], width=70)},\n'
+            "            ),"
+        )
+    extractions = "\n".join(extraction_lines)
+    return f"""import langextract as lx
+
+prompt = {prompt!r}
+examples = [
+    lx.data.ExampleData(
+        text={example_text!r},
+        extractions=[
+{extractions}
+        ],
+    )
+]
+
+result = lx.extract(
+    text_or_documents={source!r},
+    prompt_description=prompt,
+    examples=examples,
+    model_id={_MODEL_ID!r},
+)
+"""
+
+
+def _payload_outputs(payload: DemoPayload) -> tuple[Any, ...]:
+    examples = json.loads(payload.example_json)
+    return (
+        payload.source,
+        payload.prompt,
+        payload.example_text,
+        payload.example_json,
+        payload.highlighted_html,
+        payload.rows,
+        payload.structured,
+        _python_snippet(payload.source, payload.prompt, payload.example_text, examples),
+        payload.status,
+    )
+
+
+def load_preset(name: str) -> tuple[Any, ...]:
+    """Loads a reviewed cached example without making a model request."""
+    return _payload_outputs(preset_payload(name))
+
+
+def show_running_status() -> str:
+    """Returns immediate progress copy before a live model request starts."""
+    return (
+        "**Running live extraction…**  \n"
+        "Grounding each extraction against the exact source text."
+    )
+
+
+def show_failed_status() -> str:
+    """Returns stable status copy when a live model request fails."""
+    return (
+        "**Live extraction could not be completed.**  \n"
+        "Your inputs are preserved. Adjust the task or try again in a moment."
+    )
+
+
+def _enforce_rate_limit(request: gr.Request | None) -> None:
+    headers = getattr(request, "headers", None)
+    forwarded_for = headers.get("x-forwarded-for") if headers is not None else None
+    forwarded_client = (
+        forwarded_for.split(",", maxsplit=1)[0].strip()
+        if isinstance(forwarded_for, str)
+        else ""
+    )
+    client = getattr(request, "client", None)
+    client_id = forwarded_client or getattr(client, "host", None) or "anonymous"
+    now = time.monotonic()
+    with _RATE_LOCK:
+        recent = _REQUEST_TIMES[client_id]
+        while recent and now - recent[0] >= _RATE_WINDOW_SECONDS:
+            recent.popleft()
+        if len(recent) >= _LIVE_RUNS_PER_HOUR:
+            raise ValueError(
+                "This public demo allows eight live extractions per hour per visitor."
+            )
+        recent.append(now)
+
+
+def run_extraction(
+    source: str,
+    prompt: str,
+    example_text: str,
+    example_json: str,
+    request: gr.Request | None = None,
+) -> tuple[str, list[list[str]], list[dict[str, Any]], str, str]:
+    """Runs LangExtract and returns grounded HTML, a table, JSON, code, and status."""
+    try:
+        source = validate_source(source)
+        prompt = validate_prompt(prompt)
+        parsed_examples = parse_example_json(example_text, example_json)
+        api_key = os.environ.get("LANGEXTRACT_API_KEY")
+        if not api_key:
+            raise ValueError(
+                "Live extraction is not configured yet. Explore a reviewed example "
+                "or ask the Space owner to add LANGEXTRACT_API_KEY as a secret."
+            )
+        _enforce_rate_limit(request)
+        examples = [
+            lx.data.ExampleData(
+                text=example_text,
+                extractions=[
+                    lx.data.Extraction(
+                        extraction_class=item["extraction_class"],
+                        extraction_text=item["extraction_text"],
+                        attributes=item["attributes"],
+                    )
+                    for item in parsed_examples
+                ],
+            )
+        ]
+        result = lx.extract(
+            text_or_documents=source,
+            prompt_description=prompt,
+            examples=examples,
+            model_id=_MODEL_ID,
+            api_key=api_key,
+            temperature=0.0,
+            max_char_buffer=3_000,
+            max_workers=2,
+            show_progress=False,
+        )
+        records = records_from_extractions(source, result.extractions)
+        grounded_count = sum(record.start is not None for record in records)
+        guidance = ""
+        if not records:
+            guidance = (
+                "  \nNo extractions found. Try more specific instructions or a "
+                "richer few-shot example."
+            )
+        status = (
+            f"**Live extraction · {len(records)} extractions · "
+            f"{grounded_count} grounded · {_MODEL_ID}**{guidance}"
+        )
+        return (
+            render_report_html(source, records),
+            records_to_rows(records),
+            records_to_json(records),
+            _python_snippet(source, prompt, example_text, parsed_examples),
+            status,
+        )
+    except ValueError as error:
+        raise gr.Error(str(error)) from error
+    except (
+        Exception
+    ) as error:  # Provider failures should not leak internals to visitors.
+        _LOGGER.error("LangExtract live request failed: %s", type(error).__name__)
+        raise gr.Error(
+            "The live extraction could not be completed. Try a reviewed example or "
+            "retry in a moment."
+        ) from None
+
+
+_INITIAL = preset_payload("Literature")
+_INITIAL_EXAMPLES = json.loads(_INITIAL.example_json)
+if _DEPTH_LAB is not None:
+    _DEPTH_PANELS = {
+        milestone: build_depth_panel_html(_DEPTH_LAB, milestone)
+        for milestone in MILESTONES
+    }
+else:
+    _DEPTH_PANELS = {}
+if _CHUNK_LAB is not None:
+    depth_first_pass_count = (
+        _DEPTH_LAB.counts_by_pass[0] if _DEPTH_LAB is not None else None
+    )
+    _CHUNK_PANELS = {
+        buffer_size: build_chunk_lab_html(
+            _CHUNK_LAB,
+            buffer_size,
+            depth_first_pass_count=depth_first_pass_count,
+        )
+        for buffer_size in BUFFER_SIZES
+    }
+else:
+    _CHUNK_PANELS = {}
+
+with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
+    gr.HTML(
+        f"""
+        <section class="lx-hero">
+          <div class="lx-hero-copy">
+            <p class="lx-eyebrow">Open-source grounded extraction</p>
+            <h1><span>LangExtract</span></h1>
+            <p>Turn unstructured text into source-grounded structured data.<span
+            class="lx-hero-detail"> Define the task, then inspect every
+            extraction against its exact source words.</span></p>
+            <nav class="lx-links" aria-label="LangExtract resources">
+              <a class="lx-link-primary lx-star" href="https://github.com/google/langextract" target="_blank" rel="noopener noreferrer"><span class="lx-github-label">View on GitHub <span class="lx-github-arrow" aria-hidden="true">↗</span></span><span class="lx-star-count" id="lx-star-count" hidden><span class="lx-star-symbol" aria-hidden="true">★</span><span class="lx-star-number"></span></span></a>
+              <a href="https://developers.googleblog.com/en/introducing-langextract-a-gemini-powered-information-extraction-library" target="_blank" rel="noopener noreferrer" aria-label="Official LangExtract announcement on the Google Developers Blog" title="Official LangExtract announcement on the Google Developers Blog">Google release blog ↗</a>
+              <a href="https://pypi.org/project/langextract/" target="_blank" rel="noopener noreferrer">PyPI ↗</a>
+              <a class="lx-share-x" href="https://x.com/intent/post?text=Check%20out%20%23LangExtract.%20A%20Python%20library%20for%20LLM%20information%20extraction%20with%20source%20grounding%2C%20by%20%40AkshayGoelMD%20%40Google%0A%0Ahttps%3A%2F%2Fgithub.com%2Fgoogle%2Flangextract" target="_blank" rel="noopener noreferrer" aria-label="Share this demo on X">Share on X ↗</a>
+            </nav>
+          </div>
+          <aside class="lx-demo-qr" aria-label="Open this demo on your phone">
+            <img src="data:image/png;base64,{_DEMO_QR_DATA}"
+                 alt="QR code for the LangExtract demo" width="132" height="132">
+            <strong>Scan to open this demo</strong>
+            <span>google-langextract.hf.space</span>
+          </aside>
+        </section>
+        <section class="lx-concept-overview" aria-labelledby="lx-concept-title">
+          <h2 class="lx-concept-heading" id="lx-concept-title">Overview</h2>
+          <div class="lx-concept-shell">
+            <iframe
+              class="lx-concept-frame"
+              title="How LangExtract works"
+              srcdoc="{_CONCEPT_SRCDOC}"
+              sandbox="allow-scripts allow-same-origin"
+              loading="eager"
+            ></iframe>
+          </div>
+        </section>
+        """
+    )
+    with gr.Tabs(selected="context-size", elem_id="lab-tabs"):
+        with gr.Tab(
+            "Optimized Context",
+            id="context-size",
+            elem_classes=["lx-lab-panel"],
+        ):
+            if _CHUNK_LAB is not None:
+                gr.HTML(
+                    f"""
+                    <section class="lx-depth-intro">
+                      <div>
+                        <p class="lx-eyebrow">Long document example</p>
+                        <h2>Leverage smaller contexts</h2>
+                        <p>Context size here means characters per request, not the
+                        model's context-window limit. LangExtract splits the input
+                        into parallel requests and grounds every result to exact
+                        source words. Smaller contexts let each call focus on
+                        fewer tokens, which can improve recall. LangExtract
+                        parallelizes that work across more model requests.</p>
+                      </div>
+                      <div class="lx-depth-badges"
+                           aria-label="Optimized Context lab characteristics">
+                        <span>Four context sizes</span>
+                        <span>Three runs each</span>
+                        <span>Parallel extraction across the input</span>
+                      </div>
+                    </section>
+                    """
+                )
+                gr.HTML(
+                    '<p class="lx-depth-control-label">'
+                    "Context size per request · characters</p>"
+                )
+                with gr.Tabs(selected="chunk-200", elem_id="chunk-tabs"):
+                    for buffer_size in BUFFER_SIZES:
+                        with gr.Tab(
+                            f"{buffer_size:,}",
+                            id=f"chunk-{buffer_size}",
+                            elem_classes=["lx-chunk-tab-panel"],
+                        ):
+                            gr.HTML(_CHUNK_PANELS[buffer_size])
+            else:
+                gr.HTML(
+                    """
+                    <section class="lx-depth-unavailable" role="status">
+                      <strong>Context-size artifacts are unavailable.</strong>
+                      The Multi-pass lab and live examples remain available.
+                    </section>
+                    """
+                )
+
+        with gr.Tab(
+            "Multi-pass",
+            id="multi-pass",
+            elem_classes=["lx-lab-panel"],
+        ):
+            if _DEPTH_LAB is not None:
+                gr.HTML(
+                    f"""
+                    <section class="lx-depth-intro">
+                      <div>
+                        <p class="lx-eyebrow">Long document example</p>
+                        <h2>Explore multi-pass extraction</h2>
+                        <p>LangExtract can make multiple passes over the same text to
+                        surface additional grounded mentions. Compare cumulative
+                        results after 1, 3, 5, and 10 passes across the complete
+                        input, using
+                        {int(_DEPTH_LAB.settings["max_char_buffer"]):,} characters
+                        per request. It never uses one giant context. See
+                        Optimized Context for how request size affects recall.</p>
+                      </div>
+                      <div class="lx-depth-badges"
+                           aria-label="Multi-pass lab characteristics">
+                        <span>1, 3, 5, and 10 passes</span>
+                        <span>{int(_DEPTH_LAB.workload["source_chunks_per_pass"]):,}
+                        requests per pass</span>
+                        <span>{int(_DEPTH_LAB.settings["max_char_buffer"]):,}
+                        characters per request</span>
+                      </div>
+                    </section>
+                    """
+                )
+                gr.HTML(
+                    '<p class="lx-depth-control-label">Extraction depth</p>'
+                )
+                with gr.Tabs(selected="pass-1", elem_id="pass-tabs"):
+                    for milestone in MILESTONES:
+                        pass_label = (
+                            "1 pass" if milestone == 1 else f"{milestone} passes"
+                        )
+                        with gr.Tab(
+                            pass_label,
+                            id=f"pass-{milestone}",
+                            elem_classes=["lx-pass-panel"],
+                        ):
+                            gr.HTML(_DEPTH_PANELS[milestone])
+            else:
+                gr.HTML(
+                    """
+                    <section class="lx-depth-unavailable" role="status">
+                      <strong>Multi-pass artifacts are unavailable.</strong>
+                      The Optimized Context lab and live examples remain available.
+                    </section>
+                    """
+                )
+
+        with gr.Tab(
+            "Playground",
+            id="examples",
+            elem_classes=["lx-lab-panel"],
+        ):
+            gr.HTML(
+                f"""
+                <section class="lx-live-bridge">
+                  <p class="lx-eyebrow">Edit · run · verify</p>
+                  <h2>Teach the model with an example</h2>
+                  <p>Pick a starting task, then edit the source text,
+                  instructions, or few-shot example. Run live extraction with
+                  {_MODEL_ID} and check every extraction against its source
+                  span.</p>
+                </section>
+                """
+            )
+            preset = gr.Radio(
+                choices=list(PRESET_NAMES),
+                value="Literature",
+                label="Choose a task",
+                elem_id="task-picker",
+            )
+
+            with gr.Row(equal_height=False, elem_classes=["lx-workspace"]):
+                with gr.Column(
+                    scale=5,
+                    min_width=340,
+                    elem_classes=["lx-inputs"],
+                ):
+                    source = gr.Textbox(
+                        value=_INITIAL.source,
+                        label="Source text",
+                        lines=8,
+                        max_lines=18,
+                        placeholder="Paste text to structure…",
+                    )
+                    prompt = gr.Textbox(
+                        value=_INITIAL.prompt,
+                        label="Extraction instructions",
+                        lines=3,
+                        max_lines=8,
+                    )
+                    with gr.Accordion(
+                        "Few-shot example",
+                        open=True,
+                    ):
+                        example_text = gr.Textbox(
+                            value=_INITIAL.example_text,
+                            label="Example source text",
+                            lines=4,
+                        )
+                        example_json = gr.Code(
+                            value=_INITIAL.example_json,
+                            language="json",
+                            label="Example extractions",
+                            lines=14,
+                            buttons=["copy"],
+                        )
+                    run_button = gr.Button(
+                        "Run live extraction",
+                        variant="primary",
+                        elem_id="run-live",
+                    )
+
+                with gr.Column(
+                    scale=7,
+                    min_width=420,
+                    elem_classes=["lx-results"],
+                ):
+                    status = gr.Markdown(
+                        _INITIAL.status,
+                        elem_classes=["lx-status"],
+                    )
+                    with gr.Tabs():
+                        with gr.Tab("Report"):
+                            highlighted = gr.HTML(_INITIAL.highlighted_html)
+                        with gr.Tab("Table"):
+                            table = gr.Dataframe(
+                                value=_INITIAL.rows,
+                                headers=_TABLE_HEADERS,
+                                datatype=["str", "str", "str", "str", "str"],
+                                interactive=False,
+                                wrap=True,
+                            )
+                        with gr.Tab("JSON"):
+                            structured = gr.JSON(
+                                value=_INITIAL.structured,
+                                label="Extractions",
+                            )
+                        with gr.Tab("Python"):
+                            code = gr.Code(
+                                value=_python_snippet(
+                                    _INITIAL.source,
+                                    _INITIAL.prompt,
+                                    _INITIAL.example_text,
+                                    _INITIAL_EXAMPLES,
+                                ),
+                                language="python",
+                                interactive=False,
+                                label="Reproduce this task",
+                                buttons=["copy"],
+                            )
+
+    gr.Markdown(
+        "LangExtract is an open-source library for information extraction. "
+        "Model output can be incomplete or incorrect; verify results against "
+        "the highlighted source evidence.",
+        elem_classes=["footer-note"],
+    )
+
+    preset.change(
+        fn=load_preset,
+        inputs=preset,
+        outputs=[
+            source,
+            prompt,
+            example_text,
+            example_json,
+            highlighted,
+            table,
+            structured,
+            code,
+            status,
+        ],
+        api_name="load_preset",
+        show_progress="hidden",
+    )
+    run_event = run_button.click(
+        fn=show_running_status,
+        inputs=None,
+        outputs=status,
+        queue=False,
+        api_name=False,
+    )
+    live_event = run_event.then(
+        fn=run_extraction,
+        inputs=[source, prompt, example_text, example_json],
+        outputs=[highlighted, table, structured, code, status],
+        concurrency_limit=2,
+        api_name="extract",
+    )
+    live_event.failure(
+        fn=show_failed_status,
+        inputs=None,
+        outputs=status,
+        queue=False,
+        api_name=False,
+    )
+
+demo.queue(default_concurrency_limit=2, max_size=20)
+
+if __name__ == "__main__":
+    demo.launch(
+        theme=_THEME,
+        css=_CSS,
+        head=_STAR_SCRIPT,
+        mcp_server=True,
+    )

@@ -1,0 +1,92 @@
+{
+  "title": "Romeo and Juliet",
+  "source_file": "romeo_and_juliet.txt",
+  "source_url": "https://www.gutenberg.org/files/1513/1513-0.txt",
+  "source_sha256": "1208ad3930b73c67bc0966585c716fac99b725a939159cbfa73bad53f6625a5f",
+  "model_id": "gemini-3.5-flash",
+  "langextract_version": "1.6.0",
+  "generated_at": "2026-07-24T10:29:23.639756+00:00",
+  "counts_by_pass": [
+    969,
+    1124,
+    1234,
+    1318,
+    1379,
+    1460,
+    1531,
+    1568,
+    1607,
+    1631
+  ],
+  "milestones": {
+    "1": {
+      "records": "depth_pass_1.records.json",
+      "jsonl": "depth_pass_1.jsonl",
+      "html": "depth_pass_1.html",
+      "sha256": {
+        "records": "80830d8ee5ed4fd93eec65b76530ecb5a25d9004f1e1e2b2e7f10332a0d0e47d",
+        "jsonl": "b453c85fad748aee72d43484129d712aa265ea05b7674c67e8b897851f76a417",
+        "html": "8a89860f2e54c030e59a9d207c196836f5008104edc0fd54d02be61713d22236"
+      }
+    },
+    "3": {
+      "records": "depth_pass_3.records.json",
+      "jsonl": "depth_pass_3.jsonl",
+      "html": "depth_pass_3.html",
+      "sha256": {
+        "records": "46c0388f8fdb6d82e33dc63f55dea83704cf2aca5a19901a89fbda766384c3f9",
+        "jsonl": "b0f3cf9d11be40006de6fd8a93b1259a9aea562bcf5cd87fee19c45a576e53e9",
+        "html": "d3dc3f8d8aaddb29ff45d6932f01b70b2d7c829a09b75c88a3554df3364c4c8d"
+      }
+    },
+    "5": {
+      "records": "depth_pass_5.records.json",
+      "jsonl": "depth_pass_5.jsonl",
+      "html": "depth_pass_5.html",
+      "sha256": {
+        "records": "4d4f79e4052fde33c2e294544942f5abcf174326cb17490725f6f1fa1d93b186",
+        "jsonl": "c8167b228e17cf5cea4e4c01061be819e53b29ea831e0d9e61aa59e3236e0196",
+        "html": "620beb71e52e9478e5e51fc31abda70004ac8a864ed557a1c453087696e65ff4"
+      }
+    },
+    "10": {
+      "records": "depth_pass_10.records.json",
+      "jsonl": "depth_pass_10.jsonl",
+      "html": "depth_pass_10.html",
+      "sha256": {
+        "records": "83af29460d35a532c229b313c432f6ef5c8d84def6dbdd581353ba2f27ec3bb4",
+        "jsonl": "4b457326e0656648260b1f023d10b49ac50705da903374832416a531ebd79a62",
+        "html": "afef063c0d7d76ca9ea1e6cec5b7dbabf4588cb91cdf19f272a2ebecf804617e"
+      }
+    }
+  },
+  "prompt": "Extract characters, emotions, and relationships from the given text.\n\nProvide meaningful attributes for every entity to add context and depth.\n\nImportant: Use exact text from the input for extraction_text. Do not paraphrase.\nExtract entities in order of appearance with no overlapping text spans.\n\nNote: In play scripts, speaker names appear in ALL-CAPS followed by a period.",
+  "settings": {
+    "max_char_buffer": 1000,
+    "max_workers": 20,
+    "batch_length": 20,
+    "temperature": 0.5,
+    "extraction_passes": 10,
+    "overlap_policy": "first-listed and first-pass wins"
+  },
+  "workload": {
+    "source_characters": 142569,
+    "source_words": 25958,
+    "source_chunks_per_pass": 146,
+    "total_chunk_passes": 1460,
+    "parse_warnings_by_pass": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "total_parse_warnings": 2,
+    "provider_retry_count": 1
+  }
+}

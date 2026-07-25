@@ -1,0 +1,3747 @@
+[
+  {
+    "extraction_class": "character",
+    "extraction_text": "CHORUS",
+    "attributes": {
+      "emotional_state": "narrating"
+    },
+    "start": 290,
+    "end": 296
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "A pair of star-cross’d lovers",
+    "attributes": {
+      "type": "lovers",
+      "character_1": "Romeo",
+      "character_2": "Juliet"
+    },
+    "start": 2293,
+    "end": 2322
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Gregory, on my word, we’ll not carry coals.",
+    "attributes": {
+      "feeling": "defiance",
+      "character": "SAMPSON"
+    },
+    "start": 2835,
+    "end": 2878
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "I mean, if we be in choler, we’ll draw.",
+    "attributes": {
+      "feeling": "aggression",
+      "character": "SAMPSON"
+    },
+    "start": 2935,
+    "end": 2974
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "SAMPSON",
+    "attributes": {
+      "emotional_state": "provocative"
+    },
+    "start": 3133,
+    "end": 3140
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "GREGORY",
+    "attributes": {
+      "emotional_state": "cautious"
+    },
+    "start": 3081,
+    "end": 3088
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "The quarrel is between our masters and us their men.",
+    "attributes": {
+      "type": "allies",
+      "character_1": "Sampson",
+      "character_2": "Gregory"
+    },
+    "start": 3664,
+    "end": 3716
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Do you bite your thumb at us, sir?",
+    "attributes": {
+      "feeling": "indignation",
+      "character": "Abram"
+    },
+    "start": 4701,
+    "end": 4735
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Turn thee Benvolio, look upon thy death.",
+    "attributes": {
+      "type": "adversaries",
+      "character_1": "Tybalt",
+      "character_2": "Benvolio"
+    },
+    "start": 5515,
+    "end": 5555
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Have at thee, coward.",
+    "attributes": {
+      "feeling": "hostility",
+      "character": "Tybalt"
+    },
+    "start": 5748,
+    "end": 5769
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "FIRST CITIZEN",
+    "attributes": {
+      "emotional_state": "outraged"
+    },
+    "start": 5832,
+    "end": 5845
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "LADY CAPULET",
+    "attributes": {
+      "emotional_state": "mocking"
+    },
+    "start": 6053,
+    "end": 6065
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "A crutch, a crutch! Why call you for a sword?",
+    "attributes": {
+      "feeling": "scorn",
+      "character": "Lady Capulet"
+    },
+    "start": 6067,
+    "end": 6112
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "CAPULET",
+    "attributes": {
+      "emotional_state": "angry"
+    },
+    "start": 6114,
+    "end": 6121
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Old Montague is come",
+    "attributes": {
+      "type": "rivalry",
+      "character_1": "Capulet",
+      "character_2": "Montague"
+    },
+    "start": 6140,
+    "end": 6160
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Thou villain Capulet!",
+    "attributes": {
+      "feeling": "hostility",
+      "character": "Montague"
+    },
+    "start": 6254,
+    "end": 6275
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "LADY MONTAGUE",
+    "attributes": {
+      "emotional_state": "anxious"
+    },
+    "start": 6301,
+    "end": 6314
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "BENVOLIO",
+    "attributes": {
+      "emotional_state": "observant"
+    },
+    "start": 7585,
+    "end": 7593
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O where is Romeo, saw you him today?",
+    "attributes": {
+      "feeling": "maternal concern",
+      "character": "Lady Montague"
+    },
+    "start": 8056,
+    "end": 8092
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "BENVOLIO",
+    "attributes": {
+      "emotional_state": "concerned"
+    },
+    "start": 9207,
+    "end": 9215
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "MONTAGUE",
+    "attributes": {
+      "emotional_state": "worried"
+    },
+    "start": 9257,
+    "end": 9265
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "My noble uncle",
+    "attributes": {
+      "type": "nephew and uncle",
+      "character_1": "BENVOLIO",
+      "character_2": "MONTAGUE"
+    },
+    "start": 9217,
+    "end": 9231
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Good morrow, cousin.",
+    "attributes": {
+      "type": "cousins",
+      "character_1": "BENVOLIO",
+      "character_2": "ROMEO"
+    },
+    "start": 10035,
+    "end": 10055
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Ay me, sad hours seem long.",
+    "attributes": {
+      "feeling": "sorrow",
+      "character": "ROMEO"
+    },
+    "start": 10125,
+    "end": 10152
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Out of her favour where I am in love.",
+    "attributes": {
+      "feeling": "unrequited love",
+      "character": "ROMEO"
+    },
+    "start": 10372,
+    "end": 10409
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "No coz, I rather weep.",
+    "attributes": {
+      "feeling": "empathy",
+      "character": "BENVOLIO"
+    },
+    "start": 11071,
+    "end": 11093
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "At thy good heart’s oppression.",
+    "attributes": {
+      "feeling": "sympathy",
+      "character": "BENVOLIO"
+    },
+    "start": 11134,
+    "end": 11165
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Tut! I have lost myself; I am not here.",
+    "attributes": {
+      "feeling": "identity crisis",
+      "character": "ROMEO"
+    },
+    "start": 11728,
+    "end": 11767
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "sadness",
+    "attributes": {
+      "feeling": "melancholy",
+      "character": "Romeo"
+    },
+    "start": 11981,
+    "end": 11988
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "cousin",
+    "attributes": {
+      "type": "cousins",
+      "character_1": "Romeo",
+      "character_2": "Benvolio"
+    },
+    "start": 12056,
+    "end": 12062
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "BENVOLIO.",
+    "attributes": {
+      "emotional_state": "concerned"
+    },
+    "start": 12084,
+    "end": 12093
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "ROMEO.",
+    "attributes": {
+      "emotional_state": "lovesick"
+    },
+    "start": 12138,
+    "end": 12144
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Do I live dead, that live to tell it now.",
+    "attributes": {
+      "feeling": "despair",
+      "character": "Romeo"
+    },
+    "start": 12961,
+    "end": 13002
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "forget to think of her",
+    "attributes": {
+      "feeling": "obsessive longing",
+      "character": "Romeo"
+    },
+    "start": 13030,
+    "end": 13052
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "CAPULET.",
+    "attributes": {
+      "emotional_state": "protective"
+    },
+    "start": 13720,
+    "end": 13728
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "PARIS.",
+    "attributes": {
+      "emotional_state": "hopeful"
+    },
+    "start": 13852,
+    "end": 13858
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "My child is yet a stranger in the world",
+    "attributes": {
+      "type": "father and daughter",
+      "character_1": "Capulet",
+      "character_2": "Juliet"
+    },
+    "start": 14031,
+    "end": 14070
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "get her heart",
+    "attributes": {
+      "type": "suitor",
+      "character_1": "Paris",
+      "character_2": "Juliet"
+    },
+    "start": 14419,
+    "end": 14432
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "SERVANT",
+    "attributes": {
+      "emotional_state": "perplexed"
+    },
+    "start": 15393,
+    "end": 15400
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Why, Romeo, art thou mad?",
+    "attributes": {
+      "feeling": "concern",
+      "character": "BENVOLIO"
+    },
+    "start": 16194,
+    "end": 16219
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Not mad, but bound more than a madman is",
+    "attributes": {
+      "feeling": "trapped",
+      "character": "ROMEO"
+    },
+    "start": 16228,
+    "end": 16268
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Ay, mine own fortune in my misery.",
+    "attributes": {
+      "feeling": "sorrow",
+      "character": "ROMEO"
+    },
+    "start": 16420,
+    "end": 16454
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "My master is the great rich Capulet",
+    "attributes": {
+      "type": "employment",
+      "character_1": "SERVANT",
+      "character_2": "Capulet"
+    },
+    "start": 17323,
+    "end": 17358
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "BENVOLIO",
+    "attributes": {
+      "emotional_state": "persuading"
+    },
+    "start": 18012,
+    "end": 18020
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "ROMEO",
+    "attributes": {
+      "emotional_state": "lovesick"
+    },
+    "start": 18293,
+    "end": 18298
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "What, lamb! What ladybird!",
+    "attributes": {
+      "feeling": "affectionate calling",
+      "character": "NURSE"
+    },
+    "start": 18597,
+    "end": 18623
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Your mother.",
+    "attributes": {
+      "type": "parent-child",
+      "character_1": "LADY CAPULET",
+      "character_2": "JULIET"
+    },
+    "start": 18722,
+    "end": 18734
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Enough of this; I pray thee hold thy peace.",
+    "attributes": {
+      "feeling": "impatience",
+      "character": "LADY CAPULET"
+    },
+    "start": 20705,
+    "end": 20748
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Yes, madam, yet I cannot choose but laugh,",
+    "attributes": {
+      "feeling": "amusement",
+      "character": "NURSE"
+    },
+    "start": 20757,
+    "end": 20799
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "JULIET",
+    "attributes": {
+      "emotional_state": "weary"
+    },
+    "start": 21117,
+    "end": 21123
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Thou wast the prettiest babe that e’er I nurs’d",
+    "attributes": {
+      "type": "nurse and child",
+      "character_1": "Nurse",
+      "character_2": "Juliet"
+    },
+    "start": 21227,
+    "end": 21274
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "LADY CAPULET",
+    "attributes": {
+      "emotional_state": "formal"
+    },
+    "start": 21336,
+    "end": 21348
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "daughter Juliet",
+    "attributes": {
+      "type": "mother and daughter",
+      "character_1": "Lady Capulet",
+      "character_2": "Juliet"
+    },
+    "start": 21414,
+    "end": 21429
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "It is an honour that I dream not of.",
+    "attributes": {
+      "feeling": "polite disinterest",
+      "character": "Juliet"
+    },
+    "start": 21483,
+    "end": 21519
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "The valiant Paris seeks you for his love.",
+    "attributes": {
+      "type": "suitor",
+      "character_1": "Paris",
+      "character_2": "Juliet"
+    },
+    "start": 21841,
+    "end": 21882
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "why he’s a man of wax.",
+    "attributes": {
+      "feeling": "admiration",
+      "character": "Nurse"
+    },
+    "start": 21944,
+    "end": 21966
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "ROMEO",
+    "attributes": {
+      "emotional_state": "melancholic"
+    },
+    "start": 23931,
+    "end": 23936
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "I am not for this ambling",
+    "attributes": {
+      "feeling": "reluctance",
+      "character": "ROMEO"
+    },
+    "start": 23955,
+    "end": 23980
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "MERCUTIO",
+    "attributes": {
+      "emotional_state": "witty"
+    },
+    "start": 24022,
+    "end": 24030
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Nay, gentle Romeo, we must have you dance.",
+    "attributes": {
+      "type": "friendship",
+      "character_1": "MERCUTIO",
+      "character_2": "ROMEO"
+    },
+    "start": 24032,
+    "end": 24074
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "I have a soul of lead",
+    "attributes": {
+      "feeling": "depression",
+      "character": "ROMEO"
+    },
+    "start": 24145,
+    "end": 24166
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Under love’s heavy burden do I sink.",
+    "attributes": {
+      "feeling": "oppression",
+      "character": "ROMEO"
+    },
+    "start": 24433,
+    "end": 24469
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "BENVOLIO",
+    "attributes": {
+      "emotional_state": "eager"
+    },
+    "start": 24954,
+    "end": 24962
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "I dreamt a dream tonight.",
+    "attributes": {
+      "feeling": "foreboding",
+      "character": "ROMEO"
+    },
+    "start": 25775,
+    "end": 25800
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "ROMEO",
+    "attributes": {
+      "emotional_state": "impatient"
+    },
+    "start": 27821,
+    "end": 27826
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Peace, peace, Mercutio, peace",
+    "attributes": {
+      "type": "friends",
+      "character_1": "Romeo",
+      "character_2": "Mercutio"
+    },
+    "start": 27828,
+    "end": 27857
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "MERCUTIO",
+    "attributes": {
+      "emotional_state": "fanciful"
+    },
+    "start": 27885,
+    "end": 27893
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "BENVOLIO",
+    "attributes": {
+      "emotional_state": "practical"
+    },
+    "start": 28210,
+    "end": 28218
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "ROMEO",
+    "attributes": {
+      "emotional_state": "apprehensive"
+    },
+    "start": 28312,
+    "end": 28317
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "I fear too early",
+    "attributes": {
+      "feeling": "foreboding",
+      "character": "Romeo"
+    },
+    "start": 28319,
+    "end": 28335
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "FIRST SERVANT",
+    "attributes": {
+      "emotional_state": "busy"
+    },
+    "start": 28759,
+    "end": 28772
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "SECOND SERVANT",
+    "attributes": {
+      "emotional_state": "cooperative"
+    },
+    "start": 28866,
+    "end": 28880
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "CAPULET’S COUSIN",
+    "attributes": {
+      "emotional_state": "reminiscent"
+    },
+    "start": 30363,
+    "end": 30379
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "CAPULET",
+    "attributes": {
+      "emotional_state": "hospitable"
+    },
+    "start": 30407,
+    "end": 30414
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "ROMEO",
+    "attributes": {
+      "emotional_state": "enraptured"
+    },
+    "start": 30740,
+    "end": 30745
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O, she doth teach the torches to burn bright!",
+    "attributes": {
+      "feeling": "intense admiration",
+      "character": "ROMEO"
+    },
+    "start": 30846,
+    "end": 30891
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Did my heart love till now?",
+    "attributes": {
+      "type": "love at first sight",
+      "character_1": "ROMEO",
+      "character_2": "yonder lady"
+    },
+    "start": 31192,
+    "end": 31219
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "TYBALT",
+    "attributes": {
+      "emotional_state": "furious"
+    },
+    "start": 31286,
+    "end": 31292
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "To strike him dead I hold it not a sin.",
+    "attributes": {
+      "feeling": "murderous anger",
+      "character": "TYBALT"
+    },
+    "start": 31499,
+    "end": 31538
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Uncle, this is a Montague, our foe",
+    "attributes": {
+      "type": "family feud enmity",
+      "character_1": "TYBALT",
+      "character_2": "ROMEO"
+    },
+    "start": 31604,
+    "end": 31638
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "TYBALT",
+    "attributes": {
+      "emotional_state": "angry"
+    },
+    "start": 32847,
+    "end": 32853
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Makes my flesh tremble in their different greeting.",
+    "attributes": {
+      "feeling": "rage",
+      "character": "Tybalt"
+    },
+    "start": 32900,
+    "end": 32951
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "ROMEO",
+    "attributes": {
+      "emotional_state": "devoted"
+    },
+    "start": 33051,
+    "end": 33056
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "My lips, two blushing pilgrims, ready stand\nTo smooth that rough touch with a tender kiss.",
+    "attributes": {
+      "type": "romantic interest",
+      "character_1": "Romeo",
+      "character_2": "Juliet"
+    },
+    "start": 33153,
+    "end": 33243
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "JULIET",
+    "attributes": {
+      "emotional_state": "coquettish"
+    },
+    "start": 33245,
+    "end": 33251
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "And palm to palm is holy palmers’ kiss.",
+    "attributes": {
+      "type": "flirtation",
+      "character_1": "Juliet",
+      "character_2": "Romeo"
+    },
+    "start": 33392,
+    "end": 33431
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O trespass sweetly urg’d!",
+    "attributes": {
+      "feeling": "delight",
+      "character": "Romeo"
+    },
+    "start": 33909,
+    "end": 33934
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "NURSE",
+    "attributes": {
+      "emotional_state": "protective"
+    },
+    "start": 33989,
+    "end": 33994
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O dear account! My life is my foe’s debt.",
+    "attributes": {
+      "feeling": "shock and dismay",
+      "character": "Romeo"
+    },
+    "start": 34306,
+    "end": 34347
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "BENVOLIO",
+    "attributes": {
+      "emotional_state": "cautious"
+    },
+    "start": 34349,
+    "end": 34357
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "CAPULET",
+    "attributes": {
+      "emotional_state": "weary"
+    },
+    "start": 34447,
+    "end": 34454
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "My only love sprung from my only hate!",
+    "attributes": {
+      "feeling": "conflicted passion",
+      "character": "Juliet"
+    },
+    "start": 35207,
+    "end": 35245
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "That I must love a loathed enemy.",
+    "attributes": {
+      "type": "forbidden love",
+      "character_1": "Juliet",
+      "character_2": "Romeo"
+    },
+    "start": 35328,
+    "end": 35361
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "My cousin Romeo!",
+    "attributes": {
+      "type": "cousin",
+      "character_1": "Benvolio",
+      "character_2": "Romeo"
+    },
+    "start": 36491,
+    "end": 36507
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "MERCUTIO",
+    "attributes": {
+      "emotional_state": "jesting"
+    },
+    "start": 36516,
+    "end": 36524
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "I conjure thee by Rosaline’s bright eyes",
+    "attributes": {
+      "feeling": "mocking playfulness",
+      "character": "Mercutio"
+    },
+    "start": 37118,
+    "end": 37158
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Blind is his love",
+    "attributes": {
+      "feeling": "blind infatuation",
+      "character": "Romeo"
+    },
+    "start": 37791,
+    "end": 37808
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Juliet is the sun",
+    "attributes": {
+      "type": "metaphorical love",
+      "character_1": "Romeo",
+      "character_2": "Juliet"
+    },
+    "start": 38502,
+    "end": 38519
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "ROMEO",
+    "attributes": {
+      "emotional_state": "infatuated"
+    },
+    "start": 39464,
+    "end": 39469
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O that I were a glove upon that hand,\nThat I might touch that cheek.",
+    "attributes": {
+      "feeling": "yearning longing",
+      "character": "Romeo"
+    },
+    "start": 39378,
+    "end": 39446
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "JULIET",
+    "attributes": {
+      "emotional_state": "pensive"
+    },
+    "start": 39448,
+    "end": 39454
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Ay me.",
+    "attributes": {
+      "feeling": "melancholic sigh",
+      "character": "Juliet"
+    },
+    "start": 39456,
+    "end": 39462
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "be but sworn my love,\nAnd I’ll no longer be a Capulet.",
+    "attributes": {
+      "type": "forbidden lovers",
+      "character_1": "Juliet",
+      "character_2": "Romeo"
+    },
+    "start": 39874,
+    "end": 39928
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "My name, dear saint, is hateful to myself,\nBecause it is an enemy to thee.",
+    "attributes": {
+      "feeling": "devoted self-loathing",
+      "character": "Romeo"
+    },
+    "start": 40725,
+    "end": 40799
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "If they do see thee, they will murder thee.",
+    "attributes": {
+      "feeling": "fearful concern",
+      "character": "Juliet"
+    },
+    "start": 41414,
+    "end": 41457
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "JULIET",
+    "attributes": {
+      "emotional_state": "anxious yet devoted"
+    },
+    "start": 41836,
+    "end": 41842
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "ROMEO",
+    "attributes": {
+      "emotional_state": "passionate and fearful of losing his joy"
+    },
+    "start": 41894,
+    "end": 41899
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Dost thou love me?",
+    "attributes": {
+      "feeling": "earnest inquiry",
+      "character": "JULIET"
+    },
+    "start": 42349,
+    "end": 42367
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "In truth, fair Montague, I am too fond;",
+    "attributes": {
+      "type": "fond affection",
+      "character_1": "JULIET",
+      "character_2": "ROMEO"
+    },
+    "start": 42705,
+    "end": 42744
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O swear not by the moon, th’inconstant moon,",
+    "attributes": {
+      "feeling": "fear of inconstancy",
+      "character": "JULIET"
+    },
+    "start": 43215,
+    "end": 43259
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "god of my idolatry",
+    "attributes": {
+      "type": "adoration",
+      "character_1": "JULIET",
+      "character_2": "ROMEO"
+    },
+    "start": 43464,
+    "end": 43482
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O wilt thou leave me so unsatisfied?",
+    "attributes": {
+      "feeling": "longing",
+      "character": "ROMEO"
+    },
+    "start": 43970,
+    "end": 44006
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "My love as deep; the more I give to thee,",
+    "attributes": {
+      "type": "infinite love",
+      "character_1": "JULIET",
+      "character_2": "ROMEO"
+    },
+    "start": 44398,
+    "end": 44439
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O blessed, blessed night. I am afeard,",
+    "attributes": {
+      "feeling": "fear of dreamlike illusion",
+      "character": "ROMEO"
+    },
+    "start": 44648,
+    "end": 44686
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "NURSE",
+    "attributes": {
+      "emotional_state": "impatient"
+    },
+    "start": 45110,
+    "end": 45115
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "A thousand times the worse, to want thy light.",
+    "attributes": {
+      "feeling": "deep longing",
+      "character": "ROMEO"
+    },
+    "start": 45418,
+    "end": 45464
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "how I love thy company",
+    "attributes": {
+      "type": "affectionate bond",
+      "character_1": "JULIET",
+      "character_2": "ROMEO"
+    },
+    "start": 46345,
+    "end": 46367
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Parting is such sweet sorrow",
+    "attributes": {
+      "feeling": "bittersweet sadness",
+      "character": "JULIET"
+    },
+    "start": 46849,
+    "end": 46877
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Good morrow, father.",
+    "attributes": {
+      "feeling": "respectful greeting",
+      "character": "ROMEO"
+    },
+    "start": 48603,
+    "end": 48623
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "FRIAR LAWRENCE",
+    "attributes": {
+      "emotional_state": "observant"
+    },
+    "start": 48625,
+    "end": 48639
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Young son",
+    "attributes": {
+      "type": "spiritual father and son",
+      "character_1": "FRIAR LAWRENCE",
+      "character_2": "ROMEO"
+    },
+    "start": 48693,
+    "end": 48702
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "FRIAR LAWRENCE",
+    "attributes": {
+      "emotional_state": "inquisitive"
+    },
+    "start": 49179,
+    "end": 49193
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Wast thou with Rosaline?",
+    "attributes": {
+      "feeling": "concern",
+      "character": "FRIAR LAWRENCE"
+    },
+    "start": 49211,
+    "end": 49235
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "ROMEO",
+    "attributes": {
+      "emotional_state": "detached"
+    },
+    "start": 49237,
+    "end": 49242
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "I have forgot that name, and that name’s woe.",
+    "attributes": {
+      "feeling": "indifference",
+      "character": "ROMEO"
+    },
+    "start": 49282,
+    "end": 49327
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "FRIAR LAWRENCE",
+    "attributes": {
+      "emotional_state": "approving"
+    },
+    "start": 49329,
+    "end": 49343
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "ROMEO",
+    "attributes": {
+      "emotional_state": "eager"
+    },
+    "start": 49397,
+    "end": 49402
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "mine enemy",
+    "attributes": {
+      "type": "adversaries",
+      "character_1": "ROMEO",
+      "character_2": "Capulets"
+    },
+    "start": 49471,
+    "end": 49481
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "FRIAR LAWRENCE",
+    "attributes": {
+      "emotional_state": "practical"
+    },
+    "start": 49679,
+    "end": 49693
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "ROMEO",
+    "attributes": {
+      "emotional_state": "devoted"
+    },
+    "start": 49788,
+    "end": 49793
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "my heart’s dear love is set\nOn the fair daughter of rich Capulet",
+    "attributes": {
+      "type": "romantic love",
+      "character_1": "ROMEO",
+      "character_2": "Juliet"
+    },
+    "start": 49813,
+    "end": 49877
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "FRIAR LAWRENCE",
+    "attributes": {
+      "emotional_state": "astonished"
+    },
+    "start": 50135,
+    "end": 50149
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Holy Saint Francis! What a change is here!",
+    "attributes": {
+      "feeling": "astonishment",
+      "character": "FRIAR LAWRENCE"
+    },
+    "start": 50151,
+    "end": 50193
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "ROMEO",
+    "attributes": {
+      "emotional_state": "earnest"
+    },
+    "start": 50860,
+    "end": 50865
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "FRIAR LAWRENCE",
+    "attributes": {
+      "emotional_state": "wise"
+    },
+    "start": 50910,
+    "end": 50924
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "pupil mine",
+    "attributes": {
+      "type": "mentor-student",
+      "character_1": "Friar Lawrence",
+      "character_2": "Romeo"
+    },
+    "start": 50954,
+    "end": 50964
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "I pray thee chide me not",
+    "attributes": {
+      "feeling": "defensiveness",
+      "character": "Romeo"
+    },
+    "start": 51075,
+    "end": 51099
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O let us hence; I stand on sudden haste.",
+    "attributes": {
+      "feeling": "eagerness",
+      "character": "Romeo"
+    },
+    "start": 51439,
+    "end": 51479
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Where the devil should this Romeo be?",
+    "attributes": {
+      "feeling": "irritation",
+      "character": "Mercutio"
+    },
+    "start": 51619,
+    "end": 51656
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "BENVOLIO",
+    "attributes": {
+      "emotional_state": "calm"
+    },
+    "start": 51684,
+    "end": 51692
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Tybalt, the kinsman to old Capulet",
+    "attributes": {
+      "type": "kinship",
+      "character_1": "Tybalt",
+      "character_2": "Capulet"
+    },
+    "start": 51857,
+    "end": 51891
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Alas poor Romeo, he is already dead",
+    "attributes": {
+      "feeling": "dramatic mockery",
+      "character": "Mercutio"
+    },
+    "start": 52149,
+    "end": 52184
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "MERCUTIO",
+    "attributes": {
+      "emotional_state": "witty"
+    },
+    "start": 53837,
+    "end": 53845
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O single-soled jest, solely singular for the singleness!",
+    "attributes": {
+      "feeling": "playful exasperation",
+      "character": "Romeo"
+    },
+    "start": 54522,
+    "end": 54578
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Come between us, good Benvolio",
+    "attributes": {
+      "type": "comradeship",
+      "character_1": "Mercutio",
+      "character_2": "Benvolio"
+    },
+    "start": 54590,
+    "end": 54620
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "now art thou Romeo",
+    "attributes": {
+      "type": "restored friendship",
+      "character_1": "Mercutio",
+      "character_2": "Romeo"
+    },
+    "start": 55495,
+    "end": 55513
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "BENVOLIO",
+    "attributes": {
+      "emotional_state": "moderating"
+    },
+    "start": 55683,
+    "end": 55691
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Out upon you! What a man are you?",
+    "attributes": {
+      "feeling": "offended indignation",
+      "character": "Nurse"
+    },
+    "start": 56445,
+    "end": 56478
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "NURSE",
+    "attributes": {
+      "emotional_state": "inquisitive"
+    },
+    "start": 56845,
+    "end": 56850
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "MERCUTIO",
+    "attributes": {
+      "emotional_state": "mocking"
+    },
+    "start": 56867,
+    "end": 56875
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "BENVOLIO",
+    "attributes": {
+      "emotional_state": "amused"
+    },
+    "start": 57005,
+    "end": 57013
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Farewell, ancient lady",
+    "attributes": {
+      "feeling": "mockery",
+      "character": "MERCUTIO"
+    },
+    "start": 57514,
+    "end": 57536
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Scurvy knave!",
+    "attributes": {
+      "feeling": "indignation",
+      "character": "NURSE"
+    },
+    "start": 57975,
+    "end": 57988
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "PETER",
+    "attributes": {
+      "emotional_state": "defensive"
+    },
+    "start": 58128,
+    "end": 58133
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "I am so vexed that every part about me quivers.",
+    "attributes": {
+      "feeling": "extreme vexation",
+      "character": "NURSE"
+    },
+    "start": 58359,
+    "end": 58406
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "my young lady",
+    "attributes": {
+      "type": "servant and mistress",
+      "character_1": "NURSE",
+      "character_2": "Juliet"
+    },
+    "start": 58463,
+    "end": 58476
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "thy lady and mistress",
+    "attributes": {
+      "type": "mistress and servant",
+      "character_1": "Juliet",
+      "character_2": "NURSE"
+    },
+    "start": 58876,
+    "end": 58897
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "NURSE",
+    "attributes": {
+      "emotional_state": "affectionate"
+    },
+    "start": 59769,
+    "end": 59774
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Now God in heaven bless thee.",
+    "attributes": {
+      "feeling": "affectionate blessing",
+      "character": "Nurse"
+    },
+    "start": 59776,
+    "end": 59805
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "ROMEO",
+    "attributes": {
+      "emotional_state": "polite"
+    },
+    "start": 59822,
+    "end": 59827
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "my dear Nurse",
+    "attributes": {
+      "type": "affectionate bond",
+      "character_1": "Romeo",
+      "character_2": "Nurse"
+    },
+    "start": 59847,
+    "end": 59860
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O, she is lame.",
+    "attributes": {
+      "feeling": "frustrated impatience",
+      "character": "Juliet"
+    },
+    "start": 61045,
+    "end": 61060
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "my sweet love",
+    "attributes": {
+      "type": "romantic love",
+      "character_1": "Juliet",
+      "character_2": "Romeo"
+    },
+    "start": 61523,
+    "end": 61536
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O God, she comes. O honey Nurse, what news?",
+    "attributes": {
+      "feeling": "anxious excitement",
+      "character": "Juliet"
+    },
+    "start": 61664,
+    "end": 61707
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Fie, how my bones ache! What a jaunt have I had!",
+    "attributes": {
+      "feeling": "exhaustion",
+      "character": "Nurse"
+    },
+    "start": 62037,
+    "end": 62085
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Nay come, I pray thee speak; good, good Nurse, speak.",
+    "attributes": {
+      "feeling": "pleading impatience",
+      "character": "Juliet"
+    },
+    "start": 62140,
+    "end": 62193
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "JULIET",
+    "attributes": {
+      "emotional_state": "impatient and eager"
+    },
+    "start": 63008,
+    "end": 63014
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "NURSE",
+    "attributes": {
+      "emotional_state": "weary and teasing"
+    },
+    "start": 63101,
+    "end": 63106
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Lord, how my head aches!",
+    "attributes": {
+      "feeling": "physical exhaustion",
+      "character": "Nurse"
+    },
+    "start": 63108,
+    "end": 63132
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Sweet, sweet, sweet Nurse",
+    "attributes": {
+      "type": "affectionate bond",
+      "character_1": "Juliet",
+      "character_2": "Nurse"
+    },
+    "start": 63380,
+    "end": 63405
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "It cannot countervail the exchange of joy",
+    "attributes": {
+      "feeling": "overwhelming joy",
+      "character": "Romeo"
+    },
+    "start": 64729,
+    "end": 64770
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "ROMEO",
+    "attributes": {
+      "emotional_state": "passionate"
+    },
+    "start": 65634,
+    "end": 65639
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "JULIET",
+    "attributes": {
+      "emotional_state": "devoted"
+    },
+    "start": 65901,
+    "end": 65907
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "But my true love is grown to such excess",
+    "attributes": {
+      "feeling": "infinite devotion",
+      "character": "Juliet"
+    },
+    "start": 66042,
+    "end": 66082
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "FRIAR LAWRENCE",
+    "attributes": {
+      "emotional_state": "solemn"
+    },
+    "start": 66124,
+    "end": 66138
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "I pray thee, good Mercutio, let’s retire",
+    "attributes": {
+      "feeling": "apprehension",
+      "character": "Benvolio"
+    },
+    "start": 66387,
+    "end": 66427
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "MERCUTIO",
+    "attributes": {
+      "emotional_state": "provocative"
+    },
+    "start": 66562,
+    "end": 66570
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Mercutio, thou consortest with Romeo.",
+    "attributes": {
+      "type": "association",
+      "character_1": "Mercutio",
+      "character_2": "Romeo"
+    },
+    "start": 68441,
+    "end": 68478
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "BENVOLIO",
+    "attributes": {
+      "emotional_state": "anxious"
+    },
+    "start": 68675,
+    "end": 68683
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "MERCUTIO",
+    "attributes": {
+      "emotional_state": "provocative"
+    },
+    "start": 68848,
+    "end": 68856
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "TYBALT",
+    "attributes": {
+      "emotional_state": "confrontational"
+    },
+    "start": 68966,
+    "end": 68972
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Thou art a villain",
+    "attributes": {
+      "type": "hostility",
+      "character_1": "Tybalt",
+      "character_2": "Romeo"
+    },
+    "start": 69253,
+    "end": 69271
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "ROMEO",
+    "attributes": {
+      "emotional_state": "peacekeeping"
+    },
+    "start": 69274,
+    "end": 69279
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "love thee better than thou canst devise",
+    "attributes": {
+      "type": "secret affection",
+      "character_1": "Romeo",
+      "character_2": "Tybalt"
+    },
+    "start": 69595,
+    "end": 69634
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O calm, dishonourable, vile submission!",
+    "attributes": {
+      "feeling": "outraged disgust",
+      "character": "Mercutio"
+    },
+    "start": 69768,
+    "end": 69807
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "I am hurt.",
+    "attributes": {
+      "feeling": "shocked pain",
+      "character": "Mercutio"
+    },
+    "start": 70603,
+    "end": 70613
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "A plague o’ both your houses.",
+    "attributes": {
+      "feeling": "bitter resentment",
+      "character": "Mercutio"
+    },
+    "start": 70614,
+    "end": 70643
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "ROMEO",
+    "attributes": {
+      "emotional_state": "grief-stricken"
+    },
+    "start": 71561,
+    "end": 71566
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "My very friend",
+    "attributes": {
+      "type": "friendship",
+      "character_1": "Romeo",
+      "character_2": "Mercutio"
+    },
+    "start": 71608,
+    "end": 71622
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O Romeo, Romeo, brave Mercutio’s dead",
+    "attributes": {
+      "feeling": "grief",
+      "character": "Benvolio"
+    },
+    "start": 71875,
+    "end": 71912
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "fire-ey’d fury be my conduct now!",
+    "attributes": {
+      "feeling": "fury",
+      "character": "Romeo"
+    },
+    "start": 72255,
+    "end": 72288
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O, I am fortune’s fool!",
+    "attributes": {
+      "feeling": "despair",
+      "character": "Romeo"
+    },
+    "start": 72816,
+    "end": 72839
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "FIRST CITIZEN",
+    "attributes": {
+      "emotional_state": "determined"
+    },
+    "start": 72908,
+    "end": 72921
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "LADY CAPULET",
+    "attributes": {
+      "emotional_state": "devastated"
+    },
+    "start": 73405,
+    "end": 73417
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Tybalt, my cousin!",
+    "attributes": {
+      "type": "cousin",
+      "character_1": "Lady Capulet",
+      "character_2": "Tybalt"
+    },
+    "start": 73419,
+    "end": 73437
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "LADY CAPULET",
+    "attributes": {
+      "emotional_state": "vengeful and grieving"
+    },
+    "start": 74715,
+    "end": 74727
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "He is a kinsman to the Montague",
+    "attributes": {
+      "type": "kinship",
+      "character_1": "Benvolio",
+      "character_2": "Montague"
+    },
+    "start": 74729,
+    "end": 74760
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "I beg for justice, which thou, Prince, must give",
+    "attributes": {
+      "feeling": "demand for retribution",
+      "character": "Lady Capulet"
+    },
+    "start": 74904,
+    "end": 74952
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "PRINCE",
+    "attributes": {
+      "emotional_state": "stern and authoritative"
+    },
+    "start": 74995,
+    "end": 75001
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "MONTAGUE",
+    "attributes": {
+      "emotional_state": "defensive"
+    },
+    "start": 75084,
+    "end": 75092
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "he was Mercutio’s friend",
+    "attributes": {
+      "type": "friendship",
+      "character_1": "Romeo",
+      "character_2": "Mercutio"
+    },
+    "start": 75113,
+    "end": 75137
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Gallop apace, you fiery-footed steeds",
+    "attributes": {
+      "feeling": "passionate impatience",
+      "character": "Juliet"
+    },
+    "start": 75804,
+    "end": 75841
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "I have bought the mansion of a love",
+    "attributes": {
+      "type": "marriage",
+      "character_1": "Juliet",
+      "character_2": "Romeo"
+    },
+    "start": 76888,
+    "end": 76923
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Ah, well-a-day, he’s dead, he’s dead, he’s dead!",
+    "attributes": {
+      "feeling": "hysterical grief",
+      "character": "Nurse"
+    },
+    "start": 77456,
+    "end": 77504
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "JULIET",
+    "attributes": {
+      "emotional_state": "anxious and confused"
+    },
+    "start": 77592,
+    "end": 77598
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Can heaven be so envious?",
+    "attributes": {
+      "feeling": "disbelief",
+      "character": "Juliet"
+    },
+    "start": 77600,
+    "end": 77625
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "NURSE",
+    "attributes": {
+      "emotional_state": "grief-stricken"
+    },
+    "start": 77627,
+    "end": 77632
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O Romeo, Romeo.",
+    "attributes": {
+      "feeling": "despair",
+      "character": "Nurse"
+    },
+    "start": 77667,
+    "end": 77682
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "What devil art thou, that dost torment me thus?",
+    "attributes": {
+      "feeling": "anguish",
+      "character": "Juliet"
+    },
+    "start": 77731,
+    "end": 77778
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O, break, my heart. Poor bankrout, break at once.",
+    "attributes": {
+      "feeling": "extreme grief",
+      "character": "Juliet"
+    },
+    "start": 78343,
+    "end": 78392
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "And thou and Romeo press one heavy bier.",
+    "attributes": {
+      "type": "spouses in death",
+      "character_1": "Juliet",
+      "character_2": "Romeo"
+    },
+    "start": 78478,
+    "end": 78518
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "O Tybalt, Tybalt, the best friend I had.",
+    "attributes": {
+      "type": "friendship",
+      "character_1": "Nurse",
+      "character_2": "Tybalt"
+    },
+    "start": 78527,
+    "end": 78567
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "My dearest cousin, and my dearer lord?",
+    "attributes": {
+      "type": "family and marriage",
+      "character_1": "Juliet",
+      "character_2": "Tybalt and Romeo"
+    },
+    "start": 78741,
+    "end": 78779
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O serpent heart, hid with a flowering face!",
+    "attributes": {
+      "feeling": "betrayed and conflicted",
+      "character": "Juliet"
+    },
+    "start": 79060,
+    "end": 79103
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Shall I speak ill of him that is my husband?",
+    "attributes": {
+      "type": "marriage",
+      "character_1": "Juliet",
+      "character_2": "Romeo"
+    },
+    "start": 80115,
+    "end": 80159
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "My husband lives",
+    "attributes": {
+      "type": "spouse",
+      "character_1": "Juliet",
+      "character_2": "Romeo"
+    },
+    "start": 80482,
+    "end": 80498
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "wherefore weep I then?",
+    "attributes": {
+      "feeling": "conflicted grief",
+      "character": "Juliet"
+    },
+    "start": 80604,
+    "end": 80626
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Weeping and wailing over Tybalt’s corse.",
+    "attributes": {
+      "feeling": "mourning",
+      "character": "Nurse"
+    },
+    "start": 81483,
+    "end": 81523
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "my dear son",
+    "attributes": {
+      "type": "paternal mentorship",
+      "character_1": "Friar Lawrence",
+      "character_2": "Romeo"
+    },
+    "start": 82575,
+    "end": 82586
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Ha, banishment? Be merciful, say death",
+    "attributes": {
+      "feeling": "utter despair",
+      "character": "Romeo"
+    },
+    "start": 82817,
+    "end": 82855
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "ROMEO",
+    "attributes": {
+      "emotional_state": "despair"
+    },
+    "start": 83588,
+    "end": 83593
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "’Tis torture, and not mercy.",
+    "attributes": {
+      "feeling": "agony",
+      "character": "Romeo"
+    },
+    "start": 83595,
+    "end": 83623
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "my friend profess’d",
+    "attributes": {
+      "type": "friendship",
+      "character_1": "Romeo",
+      "character_2": "Friar Lawrence"
+    },
+    "start": 84496,
+    "end": 84515
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "FRIAR LAWRENCE",
+    "attributes": {
+      "emotional_state": "patient but frustrated"
+    },
+    "start": 84556,
+    "end": 84570
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Thou fond mad man, hear me speak a little,",
+    "attributes": {
+      "feeling": "exasperation",
+      "character": "Friar Lawrence"
+    },
+    "start": 84572,
+    "end": 84614
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "fall upon the ground as I do now",
+    "attributes": {
+      "feeling": "grief",
+      "character": "Romeo"
+    },
+    "start": 85380,
+    "end": 85412
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "NURSE",
+    "attributes": {
+      "emotional_state": "anxious"
+    },
+    "start": 85932,
+    "end": 85937
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "I come from Lady Juliet.",
+    "attributes": {
+      "type": "servant",
+      "character_1": "Nurse",
+      "character_2": "Juliet"
+    },
+    "start": 85997,
+    "end": 86021
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O woeful sympathy!",
+    "attributes": {
+      "feeling": "pity",
+      "character": "Nurse"
+    },
+    "start": 86285,
+    "end": 86303
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "ROMEO",
+    "attributes": {
+      "emotional_state": "desperate"
+    },
+    "start": 86525,
+    "end": 86530
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Ah sir, ah sir, death’s the end of all.",
+    "attributes": {
+      "feeling": "pessimism and sorrow",
+      "character": "Nurse"
+    },
+    "start": 86547,
+    "end": 86586
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "our cancell’d love",
+    "attributes": {
+      "type": "doomed romance",
+      "character_1": "Romeo",
+      "character_2": "Juliet"
+    },
+    "start": 86833,
+    "end": 86851
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "weeps and weeps",
+    "attributes": {
+      "feeling": "intense grief",
+      "character": "Juliet"
+    },
+    "start": 86891,
+    "end": 86906
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "FRIAR LAWRENCE",
+    "attributes": {
+      "emotional_state": "stern"
+    },
+    "start": 87305,
+    "end": 87319
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Hold thy desperate hand.",
+    "attributes": {
+      "feeling": "urgent restraint",
+      "character": "Friar Lawrence"
+    },
+    "start": 87321,
+    "end": 87345
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Thy Juliet is alive",
+    "attributes": {
+      "type": "husband and wife",
+      "character_1": "Romeo",
+      "character_2": "Juliet"
+    },
+    "start": 88486,
+    "end": 88505
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "NURSE",
+    "attributes": {
+      "emotional_state": "impressed"
+    },
+    "start": 89485,
+    "end": 89490
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O Lord, I could have stay’d here all the night",
+    "attributes": {
+      "feeling": "admiration",
+      "character": "NURSE"
+    },
+    "start": 89492,
+    "end": 89538
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "ROMEO",
+    "attributes": {
+      "emotional_state": "comforted"
+    },
+    "start": 89625,
+    "end": 89630
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "How well my comfort is reviv’d by this.",
+    "attributes": {
+      "feeling": "comfort",
+      "character": "ROMEO"
+    },
+    "start": 89790,
+    "end": 89829
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "FRIAR LAWRENCE",
+    "attributes": {
+      "emotional_state": "solemn"
+    },
+    "start": 89831,
+    "end": 89845
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "But that a joy past joy calls out on me",
+    "attributes": {
+      "feeling": "joy",
+      "character": "ROMEO"
+    },
+    "start": 90168,
+    "end": 90207
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "she lov’d her kinsman Tybalt dearly",
+    "attributes": {
+      "type": "cousins",
+      "character_1": "Juliet",
+      "character_2": "Tybalt"
+    },
+    "start": 90465,
+    "end": 90500
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "PARIS",
+    "attributes": {
+      "emotional_state": "polite"
+    },
+    "start": 90663,
+    "end": 90668
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "LADY CAPULET",
+    "attributes": {
+      "emotional_state": "obedient"
+    },
+    "start": 90761,
+    "end": 90773
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "my child’s love",
+    "attributes": {
+      "type": "father-daughter",
+      "character_1": "Capulet",
+      "character_2": "Juliet"
+    },
+    "start": 90913,
+    "end": 90928
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Believe me, love, it was the nightingale.",
+    "attributes": {
+      "type": "husband-wife",
+      "character_1": "Juliet",
+      "character_2": "Romeo"
+    },
+    "start": 92237,
+    "end": 92278
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "JULIET",
+    "attributes": {
+      "emotional_state": "anxious and reluctant"
+    },
+    "start": 92552,
+    "end": 92558
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "ROMEO",
+    "attributes": {
+      "emotional_state": "loving and resigned"
+    },
+    "start": 92767,
+    "end": 92772
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Love, lord, ay husband, friend",
+    "attributes": {
+      "type": "husband and wife",
+      "character_1": "Juliet",
+      "character_2": "Romeo"
+    },
+    "start": 93972,
+    "end": 94002
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O God! I have an ill-divining soul!",
+    "attributes": {
+      "feeling": "dread and premonition",
+      "character": "Juliet"
+    },
+    "start": 94404,
+    "end": 94439
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "LADY CAPULET",
+    "attributes": {
+      "emotional_state": "stern and questioning"
+    },
+    "start": 94889,
+    "end": 94901
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Evermore weeping for your cousin’s death?",
+    "attributes": {
+      "feeling": "grief",
+      "character": "Juliet"
+    },
+    "start": 95184,
+    "end": 95225
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "JULIET",
+    "attributes": {
+      "emotional_state": "grieving"
+    },
+    "start": 95432,
+    "end": 95438
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Yet let me weep for such a feeling loss.",
+    "attributes": {
+      "feeling": "deep sorrow",
+      "character": "JULIET"
+    },
+    "start": 95440,
+    "end": 95480
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "LADY CAPULET",
+    "attributes": {
+      "emotional_state": "vengeful"
+    },
+    "start": 95482,
+    "end": 95494
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "That same villain Romeo.",
+    "attributes": {
+      "type": "enmity",
+      "character_1": "LADY CAPULET",
+      "character_2": "ROMEO"
+    },
+    "start": 95795,
+    "end": 95819
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "God pardon him. I do, with all my heart.",
+    "attributes": {
+      "feeling": "secret forgiveness",
+      "character": "JULIET"
+    },
+    "start": 95867,
+    "end": 95907
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "He shall not make me there a joyful bride.",
+    "attributes": {
+      "type": "rejected betrothal",
+      "character_1": "JULIET",
+      "character_2": "PARIS"
+    },
+    "start": 97455,
+    "end": 97497
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "CAPULET",
+    "attributes": {
+      "emotional_state": "demanding"
+    },
+    "start": 97759,
+    "end": 97766
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "What, still in tears?",
+    "attributes": {
+      "feeling": "frustrated concern",
+      "character": "CAPULET"
+    },
+    "start": 98024,
+    "end": 98045
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "LADY CAPULET",
+    "attributes": {
+      "emotional_state": "dismissive"
+    },
+    "start": 98432,
+    "end": 98444
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "CAPULET",
+    "attributes": {
+      "emotional_state": "furious"
+    },
+    "start": 98541,
+    "end": 98548
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "JULIET",
+    "attributes": {
+      "emotional_state": "distressed"
+    },
+    "start": 98781,
+    "end": 98787
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Good father, I beseech you on my knees,",
+    "attributes": {
+      "feeling": "desperate pleading",
+      "character": "JULIET"
+    },
+    "start": 99365,
+    "end": 99404
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "NURSE",
+    "attributes": {
+      "emotional_state": "protective"
+    },
+    "start": 99822,
+    "end": 99827
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "God’s bread, it makes me mad!",
+    "attributes": {
+      "feeling": "extreme frustration",
+      "character": "CAPULET"
+    },
+    "start": 100223,
+    "end": 100252
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "And you be mine, I’ll give you to my friend;",
+    "attributes": {
+      "type": "parental authority",
+      "character_1": "CAPULET",
+      "character_2": "JULIET"
+    },
+    "start": 100903,
+    "end": 100947
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "O sweet my mother, cast me not away,",
+    "attributes": {
+      "type": "mother-daughter plea",
+      "character_1": "LADY CAPULET",
+      "character_2": "JULIET"
+    },
+    "start": 101238,
+    "end": 101274
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "LADY CAPULET",
+    "attributes": {
+      "emotional_state": "resolute and angry"
+    },
+    "start": 101396,
+    "end": 101408
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "JULIET",
+    "attributes": {
+      "emotional_state": "desperate and distressed"
+    },
+    "start": 101510,
+    "end": 101516
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O God! O Nurse, how shall this be prevented?",
+    "attributes": {
+      "feeling": "despair",
+      "character": "Juliet"
+    },
+    "start": 101518,
+    "end": 101562
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "My husband is on earth",
+    "attributes": {
+      "type": "marriage",
+      "character_1": "Juliet",
+      "character_2": "Romeo"
+    },
+    "start": 101563,
+    "end": 101585
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Thou and my bosom henceforth shall be twain.",
+    "attributes": {
+      "type": "severed trust",
+      "character_1": "Juliet",
+      "character_2": "Nurse"
+    },
+    "start": 103060,
+    "end": 103104
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Happily met, my lady and my wife!",
+    "attributes": {
+      "feeling": "joyful affection",
+      "character": "Paris"
+    },
+    "start": 104073,
+    "end": 104106
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "PARIS",
+    "attributes": {
+      "emotional_state": "possessive"
+    },
+    "start": 104385,
+    "end": 104390
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "JULIET",
+    "attributes": {
+      "emotional_state": "desperate"
+    },
+    "start": 104430,
+    "end": 104436
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Thy face is mine, and thou hast slander’d it.",
+    "attributes": {
+      "type": "unrequited claim of ownership",
+      "character_1": "Paris",
+      "character_2": "Juliet"
+    },
+    "start": 104929,
+    "end": 104974
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "FRIAR LAWRENCE",
+    "attributes": {
+      "emotional_state": "concerned"
+    },
+    "start": 105101,
+    "end": 105115
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Come weep with me, past hope, past cure, past help!",
+    "attributes": {
+      "feeling": "utter hopelessness",
+      "character": "Juliet"
+    },
+    "start": 105403,
+    "end": 105454
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O Juliet, I already know thy grief;",
+    "attributes": {
+      "feeling": "deep sympathy",
+      "character": "Friar Lawrence"
+    },
+    "start": 105472,
+    "end": 105507
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "God join’d my heart and Romeo’s",
+    "attributes": {
+      "type": "spiritual marriage",
+      "character_1": "Juliet",
+      "character_2": "Romeo"
+    },
+    "start": 105864,
+    "end": 105895
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "I long to die",
+    "attributes": {
+      "feeling": "suicidal despair",
+      "character": "Juliet"
+    },
+    "start": 106356,
+    "end": 106369
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Hold, daughter. I do spy a kind of hope",
+    "attributes": {
+      "feeling": "cautious optimism",
+      "character": "Friar Lawrence"
+    },
+    "start": 106431,
+    "end": 106470
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O, bid me leap, rather than marry Paris",
+    "attributes": {
+      "feeling": "extreme desperation",
+      "character": "Juliet"
+    },
+    "start": 106826,
+    "end": 106865
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "wife to my sweet love",
+    "attributes": {
+      "type": "marriage",
+      "character_1": "Juliet",
+      "character_2": "Romeo"
+    },
+    "start": 107329,
+    "end": 107350
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "FRIAR LAWRENCE",
+    "attributes": {
+      "emotional_state": "supportive and calm"
+    },
+    "start": 107353,
+    "end": 107367
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "JULIET",
+    "attributes": {
+      "emotional_state": "desperate yet resolved"
+    },
+    "start": 108745,
+    "end": 108751
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Give me, give me! O tell not me of fear!",
+    "attributes": {
+      "feeling": "passionate determination",
+      "character": "JULIET"
+    },
+    "start": 108753,
+    "end": 108793
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Pardon, I beseech you.",
+    "attributes": {
+      "feeling": "submissive plea",
+      "character": "JULIET"
+    },
+    "start": 110085,
+    "end": 110107
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "disobedient opposition\nTo you and your behests",
+    "attributes": {
+      "type": "filial rebellion",
+      "character_1": "JULIET",
+      "character_2": "CAPULET"
+    },
+    "start": 109960,
+    "end": 110006
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "CAPULET",
+    "attributes": {
+      "emotional_state": "relieved"
+    },
+    "start": 110377,
+    "end": 110384
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Why, I am glad on’t.",
+    "attributes": {
+      "feeling": "gladness",
+      "character": "Capulet"
+    },
+    "start": 110386,
+    "end": 110406
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "JULIET",
+    "attributes": {
+      "emotional_state": "determined"
+    },
+    "start": 110605,
+    "end": 110611
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "LADY CAPULET",
+    "attributes": {
+      "emotional_state": "composed"
+    },
+    "start": 110737,
+    "end": 110749
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "wife",
+    "attributes": {
+      "type": "spouse",
+      "character_1": "Capulet",
+      "character_2": "Lady Capulet"
+    },
+    "start": 111040,
+    "end": 111044
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "My heart is wondrous light",
+    "attributes": {
+      "feeling": "joyful relief",
+      "character": "Capulet"
+    },
+    "start": 111273,
+    "end": 111299
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "gentle Nurse",
+    "attributes": {
+      "type": "confidante",
+      "character_1": "Juliet",
+      "character_2": "Nurse"
+    },
+    "start": 111458,
+    "end": 111470
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "I have a faint cold fear thrills through my veins",
+    "attributes": {
+      "feeling": "terror",
+      "character": "Juliet"
+    },
+    "start": 112135,
+    "end": 112184
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "married me before to Romeo",
+    "attributes": {
+      "type": "spouse",
+      "character_1": "Juliet",
+      "character_2": "Romeo"
+    },
+    "start": 112650,
+    "end": 112676
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "CAPULET",
+    "attributes": {
+      "emotional_state": "energetic"
+    },
+    "start": 114121,
+    "end": 114128
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "A jealous-hood, a jealous-hood!",
+    "attributes": {
+      "feeling": "mockery",
+      "character": "Capulet"
+    },
+    "start": 114785,
+    "end": 114816
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "FIRST SERVANT",
+    "attributes": {
+      "emotional_state": "respectful"
+    },
+    "start": 114894,
+    "end": 114907
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "SECOND SERVANT",
+    "attributes": {
+      "emotional_state": "witty"
+    },
+    "start": 115091,
+    "end": 115105
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "a merry whoreson, ha.",
+    "attributes": {
+      "feeling": "amusement",
+      "character": "Capulet"
+    },
+    "start": 115233,
+    "end": 115254
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "the bridegroom he is come already",
+    "attributes": {
+      "type": "betrothed",
+      "character_1": "Paris",
+      "character_2": "Juliet"
+    },
+    "start": 115566,
+    "end": 115599
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Why, lamb, why, lady, fie, you slug-abed!",
+    "attributes": {
+      "feeling": "affectionate exasperation",
+      "character": "Nurse"
+    },
+    "start": 115763,
+    "end": 115804
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "NURSE",
+    "attributes": {
+      "emotional_state": "distressed"
+    },
+    "start": 116476,
+    "end": 116481
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Alas, alas! Help, help! My lady’s dead!",
+    "attributes": {
+      "feeling": "panic and grief",
+      "character": "Nurse"
+    },
+    "start": 116303,
+    "end": 116342
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O me, O me! My child, my only life.",
+    "attributes": {
+      "feeling": "maternal despair",
+      "character": "Lady Capulet"
+    },
+    "start": 116584,
+    "end": 116619
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "her lord is come",
+    "attributes": {
+      "type": "betrothed",
+      "character_1": "Paris",
+      "character_2": "Juliet"
+    },
+    "start": 116743,
+    "end": 116759
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Death is my son-in-law",
+    "attributes": {
+      "type": "metaphorical son-in-law",
+      "character_1": "Death",
+      "character_2": "Capulet"
+    },
+    "start": 117551,
+    "end": 117573
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "PARIS",
+    "attributes": {
+      "emotional_state": "devastated"
+    },
+    "start": 117682,
+    "end": 117687
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "CAPULET",
+    "attributes": {
+      "emotional_state": "grief-stricken"
+    },
+    "start": 119548,
+    "end": 119555
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Our instruments to melancholy bells",
+    "attributes": {
+      "feeling": "melancholy",
+      "character": "CAPULET"
+    },
+    "start": 119635,
+    "end": 119670
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "FRIAR LAWRENCE",
+    "attributes": {
+      "emotional_state": "solemn"
+    },
+    "start": 119845,
+    "end": 119859
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "FIRST MUSICIAN",
+    "attributes": {
+      "emotional_state": "dismissive"
+    },
+    "start": 120125,
+    "end": 120139
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "NURSE",
+    "attributes": {
+      "emotional_state": "mournful"
+    },
+    "start": 120186,
+    "end": 120191
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "this is a pitiful case",
+    "attributes": {
+      "feeling": "sorrow",
+      "character": "NURSE"
+    },
+    "start": 120252,
+    "end": 120274
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "my heart itself plays ‘My heart is full’",
+    "attributes": {
+      "feeling": "deep sadness",
+      "character": "PETER"
+    },
+    "start": 120550,
+    "end": 120590
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "SECOND MUSICIAN",
+    "attributes": {
+      "emotional_state": "impatient"
+    },
+    "start": 121149,
+    "end": 121164
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "THIRD MUSICIAN",
+    "attributes": {
+      "emotional_state": "baffled"
+    },
+    "start": 121786,
+    "end": 121800
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "What a pestilent knave is this same!",
+    "attributes": {
+      "feeling": "annoyance",
+      "character": "FIRST MUSICIAN"
+    },
+    "start": 122094,
+    "end": 122130
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "My dreams presage some joyful news at hand.",
+    "attributes": {
+      "feeling": "hopeful anticipation",
+      "character": "ROMEO"
+    },
+    "start": 122347,
+    "end": 122390
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "How fares my Juliet?",
+    "attributes": {
+      "type": "husband",
+      "character_1": "ROMEO",
+      "character_2": "JULIET"
+    },
+    "start": 122933,
+    "end": 122953
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Then I defy you, stars!",
+    "attributes": {
+      "feeling": "defiance and despair",
+      "character": "ROMEO"
+    },
+    "start": 123333,
+    "end": 123356
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "I do beseech you sir, have patience.",
+    "attributes": {
+      "feeling": "concern",
+      "character": "BALTHASAR"
+    },
+    "start": 123460,
+    "end": 123496
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "APOTHECARY",
+    "attributes": {
+      "emotional_state": "impoverished and hesitant"
+    },
+    "start": 125195,
+    "end": 125205
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "My poverty, but not my will consents.",
+    "attributes": {
+      "feeling": "reluctant submission",
+      "character": "Apothecary"
+    },
+    "start": 125622,
+    "end": 125659
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "ROMEO",
+    "attributes": {
+      "emotional_state": "desperate and resolute"
+    },
+    "start": 125661,
+    "end": 125666
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "To Juliet’s grave, for there must I use thee.",
+    "attributes": {
+      "type": "devoted tragic love",
+      "character_1": "Romeo",
+      "character_2": "Juliet"
+    },
+    "start": 126131,
+    "end": 126176
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Unhappy fortune!",
+    "attributes": {
+      "feeling": "dismay and dread",
+      "character": "Friar Lawrence"
+    },
+    "start": 127001,
+    "end": 127017
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "PARIS",
+    "attributes": {
+      "emotional_state": "grief-stricken"
+    },
+    "start": 128237,
+    "end": 128242
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Sweet flower, with flowers thy bridal bed I strew.",
+    "attributes": {
+      "feeling": "sorrowful devotion",
+      "character": "PARIS"
+    },
+    "start": 128244,
+    "end": 128294
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "friendship",
+    "attributes": {
+      "type": "loyal companionship",
+      "character_1": "ROMEO",
+      "character_2": "BALTHASAR"
+    },
+    "start": 129637,
+    "end": 129647
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "His looks I fear, and his intents I doubt.",
+    "attributes": {
+      "feeling": "apprehension",
+      "character": "BALTHASAR"
+    },
+    "start": 129772,
+    "end": 129814
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "my love",
+    "attributes": {
+      "type": "romantic interest",
+      "character_1": "PARIS",
+      "character_2": "Juliet"
+    },
+    "start": 130118,
+    "end": 130125
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Good gentle youth, tempt not a desperate man.",
+    "attributes": {
+      "feeling": "desperation and warning",
+      "character": "ROMEO"
+    },
+    "start": 130518,
+    "end": 130563
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "PAGE",
+    "attributes": {
+      "emotional_state": "alarmed"
+    },
+    "start": 131031,
+    "end": 131035
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "ROMEO",
+    "attributes": {
+      "emotional_state": "grief-stricken"
+    },
+    "start": 131198,
+    "end": 131203
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "One writ with me in sour misfortune’s book",
+    "attributes": {
+      "type": "companions in tragedy",
+      "character_1": "Romeo",
+      "character_2": "Paris"
+    },
+    "start": 131532,
+    "end": 131574
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "O my love, my wife",
+    "attributes": {
+      "type": "husband and wife",
+      "character_1": "Romeo",
+      "character_2": "Juliet"
+    },
+    "start": 131984,
+    "end": 132002
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "cousin",
+    "attributes": {
+      "type": "cousins by marriage",
+      "character_1": "Romeo",
+      "character_2": "Tybalt"
+    },
+    "start": 132401,
+    "end": 132407
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O true apothecary!",
+    "attributes": {
+      "feeling": "desperate relief",
+      "character": "Romeo"
+    },
+    "start": 133179,
+    "end": 133197
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "BALTHASAR",
+    "attributes": {
+      "emotional_state": "fearful"
+    },
+    "start": 133505,
+    "end": 133514
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "a friend, and one that knows you well",
+    "attributes": {
+      "type": "friendship",
+      "character_1": "Balthasar",
+      "character_2": "Friar Lawrence"
+    },
+    "start": 133528,
+    "end": 133565
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "my master",
+    "attributes": {
+      "type": "servant and master",
+      "character_1": "Balthasar",
+      "character_2": "Romeo"
+    },
+    "start": 133800,
+    "end": 133809
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "FRIAR LAWRENCE",
+    "attributes": {
+      "emotional_state": "fearful"
+    },
+    "start": 134144,
+    "end": 134158
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Fear comes upon me.",
+    "attributes": {
+      "feeling": "dread",
+      "character": "Friar Lawrence"
+    },
+    "start": 134186,
+    "end": 134205
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "BALTHASAR",
+    "attributes": {
+      "emotional_state": "anxious"
+    },
+    "start": 134246,
+    "end": 134255
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "my master",
+    "attributes": {
+      "type": "servant-master",
+      "character_1": "Balthasar",
+      "character_2": "Romeo"
+    },
+    "start": 134307,
+    "end": 134316
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "my Romeo",
+    "attributes": {
+      "type": "spouse",
+      "character_1": "Juliet",
+      "character_2": "Romeo"
+    },
+    "start": 134884,
+    "end": 134892
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Thy husband",
+    "attributes": {
+      "type": "spouse",
+      "character_1": "Romeo",
+      "character_2": "Juliet"
+    },
+    "start": 135101,
+    "end": 135112
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O happy dagger.",
+    "attributes": {
+      "feeling": "tragic resolve",
+      "character": "Juliet"
+    },
+    "start": 135771,
+    "end": 135786
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "FIRST WATCH",
+    "attributes": {
+      "emotional_state": "alert"
+    },
+    "start": 136023,
+    "end": 136034
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "SECOND WATCH",
+    "attributes": {
+      "emotional_state": "dutiful"
+    },
+    "start": 136585,
+    "end": 136597
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "THIRD WATCH",
+    "attributes": {
+      "emotional_state": "observant"
+    },
+    "start": 136766,
+    "end": 136777
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "What should it be that they so shriek abroad?",
+    "attributes": {
+      "feeling": "alarmed confusion",
+      "character": "Capulet"
+    },
+    "start": 137147,
+    "end": 137192
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "LADY CAPULET",
+    "attributes": {
+      "emotional_state": "anxious"
+    },
+    "start": 137194,
+    "end": 137206
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "PRINCE",
+    "attributes": {
+      "emotional_state": "demanding"
+    },
+    "start": 137326,
+    "end": 137332
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "FIRST WATCH",
+    "attributes": {
+      "emotional_state": "solemn"
+    },
+    "start": 137381,
+    "end": 137392
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O heaven! O wife, look how our daughter bleeds!",
+    "attributes": {
+      "feeling": "horror and grief",
+      "character": "Capulet"
+    },
+    "start": 137694,
+    "end": 137741
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "O me! This sight of death is as a bell\nThat warns my old age to a sepulchre.",
+    "attributes": {
+      "feeling": "existential despair",
+      "character": "Lady Capulet"
+    },
+    "start": 137880,
+    "end": 137956
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "Alas, my liege, my wife is dead tonight.",
+    "attributes": {
+      "feeling": "sorrow",
+      "character": "Montague"
+    },
+    "start": 138086,
+    "end": 138126
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "FRIAR LAWRENCE",
+    "attributes": {
+      "emotional_state": "defensive and sorrowful"
+    },
+    "start": 138657,
+    "end": 138671
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Romeo, there dead, was husband to that Juliet",
+    "attributes": {
+      "type": "husband and wife",
+      "character_1": "Romeo",
+      "character_2": "Juliet"
+    },
+    "start": 139033,
+    "end": 139078
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "PRINCE",
+    "attributes": {
+      "emotional_state": "grave"
+    },
+    "start": 140678,
+    "end": 140684
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Romeo’s man",
+    "attributes": {
+      "type": "servant",
+      "character_1": "Balthasar",
+      "character_2": "Romeo"
+    },
+    "start": 140735,
+    "end": 140746
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "BALTHASAR",
+    "attributes": {
+      "emotional_state": "mournful"
+    },
+    "start": 140774,
+    "end": 140783
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "threaten’d me with death",
+    "attributes": {
+      "feeling": "desperate anger",
+      "character": "Romeo"
+    },
+    "start": 140958,
+    "end": 140982
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "County’s Page",
+    "attributes": {
+      "type": "servant",
+      "character_1": "Page",
+      "character_2": "Paris"
+    },
+    "start": 141104,
+    "end": 141117
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "PAGE",
+    "attributes": {
+      "emotional_state": "timid"
+    },
+    "start": 141187,
+    "end": 141191
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Their course of love",
+    "attributes": {
+      "type": "lovers",
+      "character_1": "Romeo",
+      "character_2": "Juliet"
+    },
+    "start": 141453,
+    "end": 141473
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Capulet, Montague",
+    "attributes": {
+      "type": "enemies",
+      "character_1": "Capulet",
+      "character_2": "Montague"
+    },
+    "start": 141655,
+    "end": 141672
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "CAPULET",
+    "attributes": {
+      "emotional_state": "grief-stricken"
+    },
+    "start": 141860,
+    "end": 141867
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "brother Montague",
+    "attributes": {
+      "type": "reconciled brothers",
+      "character_1": "Capulet",
+      "character_2": "Montague"
+    },
+    "start": 141871,
+    "end": 141887
+  },
+  {
+    "extraction_class": "character",
+    "extraction_text": "MONTAGUE",
+    "attributes": {
+      "emotional_state": "mournful"
+    },
+    "start": 141966,
+    "end": 141974
+  },
+  {
+    "extraction_class": "relationship",
+    "extraction_text": "Juliet and her Romeo",
+    "attributes": {
+      "type": "tragic lovers",
+      "character_1": "Juliet",
+      "character_2": "Romeo"
+    },
+    "start": 142484,
+    "end": 142504
+  },
+  {
+    "extraction_class": "emotion",
+    "extraction_text": "story of more woe",
+    "attributes": {
+      "feeling": "deep tragedy",
+      "character": "Juliet and Romeo"
+    },
+    "start": 142453,
+    "end": 142470
+  }
+]
