@@ -1191,9 +1191,24 @@ div.form:has(#task-picker) {
   background: var(--lx-surface);
   font-weight: 750;
 }
-.lx-depth-legend-chip,
-.lx-depth-class {
+/* Gradio's dark theme applies a near-white body colour that outranks the
+   single-class rules above. These chips sit on light lx-tone-* swatches, so
+   the authored dark ink has to win or the labels vanish -- the green tone
+   lands at a 1.0 contrast ratio. Doubling each class keeps the specificity
+   bump local instead of reaching for !important. */
+.lx-legend-chip.lx-legend-chip,
+.lx-legend-chip.lx-legend-chip strong,
+.lx-depth-legend-chip.lx-depth-legend-chip,
+.lx-depth-class.lx-depth-class,
+.lx-depth-classes.lx-depth-classes strong {
   color: #172033;
+}
+.lx-depth-legend-chip.lx-depth-legend-chip strong,
+.lx-depth-class.lx-depth-class span {
+  color: #26354a;
+}
+.lx-depth-legend-new.lx-depth-legend-new {
+  color: var(--lx-purple);
 }
 .lx-class-lens {
   display: flex;
@@ -2839,6 +2854,10 @@ if _CHUNK_LAB is not None:
 else:
     _CHUNK_PANELS = {}
 
+# Bound inside the Blocks context below when the chunk lab is available.
+_DEFAULT_CHUNK_PANEL: gr.HTML | None = None
+_DEFAULT_CHUNK_STATE: gr.State | None = None
+
 with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
     gr.HTML(
         f"""
@@ -2917,11 +2936,16 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
                             id=f"chunk-{buffer_size}",
                             elem_classes=["lx-chunk-tab-panel"],
                         ) as chunk_tab:
-                            if buffer_size == BUFFER_SIZES[0]:
-                                gr.HTML(_CHUNK_PANELS[buffer_size])
-                                continue
                             chunk_panel = gr.HTML(_PANEL_LOADING_HTML)
                             chunk_panel_loaded = gr.State(False)
+                            if buffer_size == BUFFER_SIZES[0]:
+                                # Selected on arrival, so demo.load fills it in
+                                # after the first paint. Binding select as well
+                                # would race that load with a duplicate fetch,
+                                # and the value persists across tab switches.
+                                _DEFAULT_CHUNK_PANEL = chunk_panel
+                                _DEFAULT_CHUNK_STATE = chunk_panel_loaded
+                                continue
                             chunk_tab.select(
                                 fn=partial(
                                     _load_cached_panel,
@@ -3183,6 +3207,21 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
         queue=False,
         api_name=False,
     )
+
+    if _DEFAULT_CHUNK_PANEL is not None:
+        # Keeps the largest panel out of the initial config so the shell paints
+        # first; the annotated play streams in immediately afterwards.
+        demo.load(
+            fn=partial(
+                _load_cached_panel,
+                _CHUNK_PANELS[BUFFER_SIZES[0]],
+            ),
+            inputs=_DEFAULT_CHUNK_STATE,
+            outputs=[_DEFAULT_CHUNK_PANEL, _DEFAULT_CHUNK_STATE],
+            queue=False,
+            show_progress="hidden",
+            api_name=False,
+        )
 
 demo.queue(default_concurrency_limit=2, max_size=20)
 

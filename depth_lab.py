@@ -620,10 +620,13 @@ def build_depth_reader_html(
             f"First found in pass {record.discovery_pass}. "
             f"{_attribute_summary(record.attributes)}"
         )
+        # Only [data-new="true"] is styled, so skip the attribute entirely when
+        # false rather than repeating it on every mark.
+        new_attr = 'data-new="true" ' if is_visually_new else ""
         parts.append(
             f'<mark{mark_id} class="lx-depth-mark lx-tone-{tone}" '
             f'data-class="{escape(normalized_class)}" '
-            f'data-new="{str(is_visually_new).lower()}" '
+            f"{new_attr}"
             f'tabindex="-1" aria-label="{detail}">'
             f"{escape(source[record.start : record.end])}</mark>"
         )

@@ -32,18 +32,14 @@ class AppPerformanceTest(unittest.TestCase):
             )
         )
 
-    def test_initial_config_keeps_only_the_default_annotated_panel(self):
-        self.assertLess(len(self.serialized_config), 1_000_000)
-        self.assertIn(
-            '<section id="lx-chunk-200-panel"',
-            self.initial_html,
-        )
+    def test_initial_config_defers_every_annotated_panel(self):
+        self.assertLess(len(self.serialized_config), 400_000)
         self.assertEqual(
             self.initial_html.count('class="lx-panel-loading"'),
-            7,
+            8,
         )
 
-        for buffer_size in (500, 1_000, 3_000):
+        for buffer_size in (200, 500, 1_000, 3_000):
             with self.subTest(buffer_size=buffer_size):
                 self.assertNotIn(
                     f'<section id="lx-chunk-{buffer_size}-panel"',
@@ -88,6 +84,26 @@ class AppPerformanceTest(unittest.TestCase):
             self.assertIs(dependency["queue"], False)
             self.assertEqual(dependency["show_progress"], "hidden")
             self.assertEqual(dependency["api_visibility"], "private")
+
+    def test_default_panel_loads_after_first_paint(self):
+        load_dependencies = [
+            dependency
+            for dependency in self.config["dependencies"]
+            if any(
+                event_name == "load"
+                for _, event_name in dependency["targets"]
+            )
+        ]
+
+        self.assertEqual(len(load_dependencies), 1)
+        dependency = load_dependencies[0]
+        self.assertIs(dependency["queue"], False)
+        self.assertEqual(dependency["show_progress"], "hidden")
+        self.assertEqual(dependency["api_visibility"], "private")
+
+        loaded_html, loaded_state = app.demo.fns[dependency["id"]].fn(False)
+        self.assertIn('id="lx-chunk-200-panel"', loaded_html)
+        self.assertIs(loaded_state, True)
 
     def test_lazy_events_bind_each_tab_to_its_matching_panel(self):
         components_by_id = {

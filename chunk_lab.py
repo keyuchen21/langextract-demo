@@ -410,7 +410,7 @@ def _build_full_play_html(lab: ChunkLab, variant: ChunkVariant) -> str:
         parts.append(
             f'<mark class="lx-depth-mark lx-tone-'
             f'{_class_tone(record.extraction_class)}" '
-            f'data-class="{escape(normalized_class)}" data-new="false" '
+            f'data-class="{escape(normalized_class)}" '
             f'tabindex="-1" aria-label="{detail}">'
             f"{escape(source[record.start : record.end])}</mark>"
         )
