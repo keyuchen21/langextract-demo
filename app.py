@@ -342,6 +342,25 @@ except (OSError, ValueError) as error:
     _LOGGER.warning("Chunk Lab artifacts unavailable: %s", error)
 
 _CSS = """
+/* The theme ships Montserrat without a font-display descriptor, so the browser
+   defaults to `auto` and hides every heading until the two woff2 files land.
+   Re-declare the same faces last so `swap` wins: the hero paints in the
+   fallback stack immediately and upgrades to Montserrat when it arrives. */
+@font-face {
+  font-family: Montserrat;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("static/fonts/Montserrat/Montserrat-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: Montserrat;
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("static/fonts/Montserrat/Montserrat-Bold.woff2") format("woff2");
+}
+
 :root {
   color-scheme: dark;
   --lx-ink: #eef3ff;

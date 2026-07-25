@@ -1,6 +1,7 @@
 from functools import partial
 import json
 from pathlib import Path
+import re
 import unittest
 
 from fastapi.encoders import jsonable_encoder
@@ -104,6 +105,28 @@ class AppPerformanceTest(unittest.TestCase):
         loaded_html, loaded_state = app.demo.fns[dependency["id"]].fn(False)
         self.assertIn('id="lx-chunk-200-panel"', loaded_html)
         self.assertIs(loaded_state, True)
+
+    def test_montserrat_faces_swap_instead_of_hiding_the_hero(self):
+        faces = re.findall(r"@font-face\s*\{[^}]*\}", app._CSS)
+        self.assertEqual(len(faces), 2)
+
+        expected_sources = {
+            "400": "static/fonts/Montserrat/Montserrat-Regular.woff2",
+            "700": "static/fonts/Montserrat/Montserrat-Bold.woff2",
+        }
+        for face, weight in zip(faces, ("400", "700")):
+            with self.subTest(weight=weight):
+                self.assertIn("font-family: Montserrat;", face)
+                self.assertIn(f"font-weight: {weight};", face)
+                self.assertIn(
+                    "font-display: swap;",
+                    face,
+                    msg="Without swap the theme blocks every heading on the "
+                    "two woff2 files.",
+                )
+                # Reusing the theme's own URLs keeps this an override rather
+                # than a second download.
+                self.assertIn(expected_sources[weight], face)
 
     def test_lazy_events_bind_each_tab_to_its_matching_panel(self):
         components_by_id = {
