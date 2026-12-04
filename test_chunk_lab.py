@@ -416,6 +416,19 @@ class ChunkArtifactTest(unittest.TestCase):
 
         self.assertIn("baseline_y - 3", source)
 
+    def test_merge_records_ignores_zero_length_intervals(self):
+        from chunk_lab import ChunkRecord, _merge_records
+
+        merged = _merge_records(
+            [
+                [
+                    ChunkRecord("character", "", {}, 5, 5),
+                    ChunkRecord("character", "Romeo", {}, 5, 10),
+                ]
+            ]
+        )
+        self.assertEqual([r.extraction_text for r in merged], ["Romeo"])
+
 
 if __name__ == "__main__":
     unittest.main()

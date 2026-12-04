@@ -1,8 +1,12 @@
 from functools import partial
+import inspect
 import json
+import os
 from pathlib import Path
 import re
+from types import SimpleNamespace
 import unittest
+from unittest import mock
 
 from fastapi.encoders import jsonable_encoder
 from fastapi.testclient import TestClient
@@ -274,6 +278,118 @@ class AppPerformanceTest(unittest.TestCase):
 
         source = Path(app.__file__).read_text()
         self.assertIn("app_kwargs=_APP_KWARGS", source)
+
+    def test_live_extraction_avoids_overlapping_progress_and_bounds_runtime(self):
+        extract_deps = [
+            dependency
+            for dependency in self.config["dependencies"]
+            if dependency.get("api_name") == "extract"
+        ]
+        self.assertEqual(len(extract_deps), 1)
+        self.assertEqual(extract_deps[0]["show_progress"], "hidden")
+
+        from langextract.providers import gemini
+
+        gemini_params = inspect.signature(
+            gemini.GeminiLanguageModel.__init__
+        ).parameters
+        self.assertIn("http_options", gemini_params)
+        self.assertIn("max_retries", gemini_params)
+
+        fake_result = SimpleNamespace(
+            extractions=[
+                SimpleNamespace(
+                    extraction_class="person",
+                    extraction_text="Maya",
+                    attributes={"role": "owner"},
+                    char_interval=SimpleNamespace(start_pos=0, end_pos=4),
+                )
+            ]
+        )
+        example_json = json.dumps(
+            [
+                {
+                    "extraction_class": "person",
+                    "extraction_text": "Maya",
+                    "attributes": {"role": "owner"},
+                }
+            ]
+        )
+        app._REQUEST_TIMES.clear()
+        try:
+            with (
+                mock.patch.dict(os.environ, {"LANGEXTRACT_API_KEY": "test-key"}),
+                mock.patch.object(
+                    app.lx, "extract", return_value=fake_result
+                ) as extract_mock,
+            ):
+                app.run_extraction(
+                    "Maya shipped Atlas.",
+                    "Extract people.",
+                    "Maya shipped Atlas.",
+                    example_json,
+                )
+            kwargs = extract_mock.call_args.kwargs
+            self.assertEqual(
+                kwargs["language_model_params"],
+                {
+                    "http_options": {"timeout": app._LIVE_TIMEOUT_MS},
+                    "max_retries": 1,
+                },
+            )
+        finally:
+            app._REQUEST_TIMES.clear()
+
+    def test_rate_limit_caps_and_prunes_clients(self):
+        app._REQUEST_TIMES.clear()
+        try:
+            for index in range(app._MAX_RATE_LIMIT_CLIENTS + 5):
+                app._REQUEST_TIMES[f"stale-{index}"].append(-10_000.0)
+            app._enforce_rate_limit(None)
+            self.assertEqual(list(app._REQUEST_TIMES.keys()), ["anonymous"])
+
+            app._REQUEST_TIMES.clear()
+            now = app.time.monotonic()
+            for index in range(app._MAX_RATE_LIMIT_CLIENTS):
+                app._REQUEST_TIMES[f"fresh-{index}"].append(now - index * 0.1)
+            app._enforce_rate_limit(None)
+            self.assertEqual(len(app._REQUEST_TIMES), app._MAX_RATE_LIMIT_CLIENTS)
+            self.assertIn("anonymous", app._REQUEST_TIMES)
+            self.assertNotIn(
+                f"fresh-{app._MAX_RATE_LIMIT_CLIENTS - 1}",
+                app._REQUEST_TIMES,
+            )
+        finally:
+            app._REQUEST_TIMES.clear()
+
+    def test_reader_tooltips_filters_disclosures_and_sticky_sidebars(self):
+        self.assertIn('.lx-depth-mark[data-tip-y="below"]', app._CSS)
+        self.assertIn('.lx-depth-mark[data-tip-x="right"]', app._CSS)
+        self.assertIn("border-color: transparent !important;", app._CSS)
+        self.assertIn("contain: layout style;", app._CSS)
+        self.assertIn(".lx-method[open] > summary::after", app._CSS)
+        self.assertIn("position: sticky;", app._CSS)
+        self.assertIn("max-height: calc(100vh - 36px);", app._CSS)
+        self.assertIn("overflow: clip;", app._CSS)
+        self.assertIn("positionTooltip(target);", app._STAR_SCRIPT)
+        self.assertIn("event.metaKey || event.ctrlKey || event.altKey", app._STAR_SCRIPT)
+
+    def test_concept_animation_is_controllable_reduced_motion_safe_and_lightweight(
+        self,
+    ):
+        concept = (
+            Path(app.__file__).with_name("assets") / "langextract-concept.html"
+        ).read_text()
+        self.assertIn('id="ctrl-toggle"', concept)
+        self.assertIn(".ctrl-toggle[hidden]", concept)
+        self.assertIn(".rail:has(:focus-visible)", concept)
+        self.assertIn('class="seg seg-btn g1"', concept)
+        self.assertIn("@media (prefers-reduced-motion: reduce)", concept)
+        self.assertIn("function offsetWithin(", concept)
+        self.assertIn(".mobile-logo > span {", concept)
+        self.assertIn("pointer-events: none;", concept)
+        self.assertIn('aria-label="LangExtract"', concept)
+        self.assertNotIn("subtree: true", concept)
 
 
 if __name__ == "__main__":

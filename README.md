@@ -26,12 +26,12 @@ Explore [LangExtract](https://github.com/google/langextract), Google's
 open-source Python library for extracting structured information from
 unstructured text with exact source grounding.
 
-The Space opens with two measured long-context examples over the complete text
-of *Romeo and Juliet*. Optimized Context compares four request sizes, while
-Multi-pass shows extraction depth across ten passes. A third Playground lab
-includes three reviewed extraction tasks that run without an API call. Visitors
-can edit the source, instructions, and few-shot example before running a live
-extraction.
+The Space opens on the interactive Playground with three reviewed extraction
+tasks that work without an API call. Visitors can edit the source,
+instructions, and few-shot example before running a live extraction. Two
+measured long-context labs over the complete text of *Romeo and Juliet* are
+also included: Optimized Context compares four request sizes, and Multi-pass
+shows extraction depth across ten passes.
 
 ## Space configuration
 

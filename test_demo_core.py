@@ -150,6 +150,24 @@ class DemoCoreTest(unittest.TestCase):
         self.assertIn("owner", rendered)
         self.assertIn("Berlin", rendered)
         self.assertEqual(rendered.count('data-class="person" data-tone="0"'), 4)
+        self.assertEqual(rendered.count('data-record-index="0"'), 2)
+        self.assertEqual(rendered.count('data-record-index="1"'), 2)
+        self.assertEqual(rendered.count('data-record-index="2"'), 2)
+        self.assertEqual(rendered.count('data-record-index="3"'), 1)
+        self.assertEqual(rendered.count('data-grounded="true"'), 3)
+        self.assertIn('aria-label="person: Maya · role: owner"', rendered)
+
+    def test_overlapping_grounded_record_card_is_not_marked_clickable(self):
+        source = "Lady Juliet smiled."
+        records = [
+            demo_core.ExtractionRecord("character", "Lady Juliet", {}, 0, 11),
+            demo_core.ExtractionRecord("character", "Juliet", {}, 5, 11),
+        ]
+
+        rendered = demo_core.render_report_html(source, records)
+
+        self.assertEqual(rendered.count("<mark"), 1)
+        self.assertEqual(rendered.count('data-grounded="true"'), 1)
 
     def test_report_has_a_helpful_empty_state(self):
         rendered = demo_core.render_report_html("No entities here.", [])

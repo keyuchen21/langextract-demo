@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections import Counter
 from dataclasses import dataclass
 from hashlib import sha256
@@ -84,21 +85,24 @@ class DepthLab:
         return self.snapshots[pass_count]
 
 
-def _overlaps(left: DepthRecord, right: DepthRecord) -> bool:
-    return left.start < right.end and right.start < left.end
-
-
 def merge_pass_records(
     pass_records: Sequence[Iterable[DepthRecord]],
 ) -> list[DepthRecord]:
     """Merges passes with half-open, first-listed/first-pass-wins semantics."""
     merged: list[DepthRecord] = []
+    starts: list[int] = []
+    ends: list[int] = []
     for records in pass_records:
         for record in records:
             if record.start < 0 or record.end <= record.start:
                 continue
-            if any(_overlaps(record, existing) for existing in merged):
+            index = bisect_left(starts, record.start)
+            if index > 0 and ends[index - 1] > record.start:
                 continue
+            if index < len(starts) and starts[index] < record.end:
+                continue
+            starts.insert(index, record.start)
+            ends.insert(index, record.end)
             merged.append(record)
     return merged
 

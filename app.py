@@ -51,6 +51,8 @@ from depth_lab import (
 _MODEL_ID = os.environ.get("MODEL_ID", "gemini-3.5-flash")
 _LIVE_RUNS_PER_HOUR = 8
 _RATE_WINDOW_SECONDS = 60 * 60
+_LIVE_TIMEOUT_MS = 30_000
+_MAX_RATE_LIMIT_CLIENTS = 4_096
 _LOGGER = logging.getLogger(__name__)
 _REQUEST_TIMES: defaultdict[str, deque[float]] = defaultdict(deque)
 _RATE_LOCK = threading.Lock()
@@ -205,6 +207,25 @@ _STAR_SCRIPT = """
     return marksByClass.get(selectedClass) || [];
   };
 
+  const positionTooltip = (mark) => {
+    const container = mark.closest(".lx-depth-text, .lx-document");
+    if (!container) return;
+    const markRect = mark.getBoundingClientRect();
+    const boxRect = container.getBoundingClientRect();
+    if (markRect.top - boxRect.top < 76) {
+      mark.dataset.tipY = "below";
+    } else {
+      delete mark.dataset.tipY;
+    }
+    const spaceRight = boxRect.right - markRect.left;
+    const spaceLeft = markRect.right - boxRect.left;
+    if (spaceRight < 330 && spaceLeft > spaceRight) {
+      mark.dataset.tipX = "right";
+    } else {
+      delete mark.dataset.tipX;
+    }
+  };
+
   const focusWithinReader = (reader, target) => {
     const pre = reader.querySelector(".lx-depth-text");
     if (!pre || !target) return;
@@ -217,6 +238,9 @@ _STAR_SCRIPT = """
       targetRect.top - preRect.top - pre.clientHeight / 2
       + targetRect.height / 2;
     window.scrollTo(pageX, pageY);
+    if (target.matches(".lx-depth-mark")) {
+      positionTooltip(target);
+    }
   };
 
   const renderPosition = (reader, requestedIndex, focusMark = false) => {
@@ -321,6 +345,126 @@ _STAR_SCRIPT = """
     reader.dataset.activeClass = event.target.value;
     renderPosition(reader, 0, true);
   });
+
+  const setLinkedReportItem = (report, recordIndex) => {
+    if (!report) return;
+    const nextValue = recordIndex == null ? "" : String(recordIndex);
+    if (report.dataset.linkedIndex === nextValue) return;
+    report.dataset.linkedIndex = nextValue;
+    for (const node of report.querySelectorAll(".lx-is-linked")) {
+      node.classList.remove("lx-is-linked");
+    }
+    if (!nextValue) return;
+    for (const node of report.querySelectorAll(
+      `[data-record-index="${nextValue}"]`
+    )) {
+      node.classList.add("lx-is-linked");
+    }
+  };
+
+  const activateReportCard = (card) => {
+    const report = card.closest(".lx-report");
+    const mark = report?.querySelector(
+      `.lx-entity[data-record-index="${card.dataset.recordIndex}"]`
+    );
+    if (!mark) return;
+    setLinkedReportItem(report, card.dataset.recordIndex);
+    positionTooltip(mark);
+    mark.focus({ preventScroll: false });
+  };
+
+  document.addEventListener("mouseover", (event) => {
+    const tipMark = event.target.closest(".lx-depth-mark, .lx-entity");
+    if (tipMark) positionTooltip(tipMark);
+    const linked = event.target.closest(".lx-report [data-record-index]");
+    if (linked) {
+      setLinkedReportItem(
+        linked.closest(".lx-report"),
+        linked.dataset.recordIndex
+      );
+    }
+  });
+
+  document.addEventListener("mouseout", (event) => {
+    const linked = event.target.closest(".lx-report [data-record-index]");
+    if (!linked) return;
+    const next = event.relatedTarget?.closest?.(".lx-report [data-record-index]");
+    if (next && next.dataset.recordIndex === linked.dataset.recordIndex) return;
+    const report = linked.closest(".lx-report");
+    const active = document.activeElement?.closest?.(
+      ".lx-report [data-record-index]"
+    );
+    if (active && active.closest(".lx-report") === report) {
+      setLinkedReportItem(report, active.dataset.recordIndex);
+      return;
+    }
+    setLinkedReportItem(report, null);
+  });
+
+  document.addEventListener("focusin", (event) => {
+    const tipMark = event.target.closest(".lx-depth-mark, .lx-entity");
+    if (tipMark) positionTooltip(tipMark);
+    const linked = event.target.closest(".lx-report [data-record-index]");
+    if (linked) {
+      setLinkedReportItem(
+        linked.closest(".lx-report"),
+        linked.dataset.recordIndex
+      );
+    }
+  });
+
+  document.addEventListener("focusout", (event) => {
+    const linked = event.target.closest(".lx-report [data-record-index]");
+    if (linked) setLinkedReportItem(linked.closest(".lx-report"), null);
+  });
+
+  document.addEventListener("click", (event) => {
+    const card = event.target.closest('.lx-card[data-grounded="true"]');
+    if (card) {
+      if (window.getSelection?.()?.toString()) return;
+      activateReportCard(card);
+      return;
+    }
+    const entityMark = event.target.closest(".lx-report .lx-entity");
+    if (entityMark) {
+      const report = entityMark.closest(".lx-report");
+      const targetCard = report?.querySelector(
+        `.lx-card[data-record-index="${entityMark.dataset.recordIndex}"]`
+      );
+      setLinkedReportItem(report, entityMark.dataset.recordIndex);
+      positionTooltip(entityMark);
+      targetCard?.scrollIntoView({ block: "nearest" });
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    const card = event.target.closest?.('.lx-card[data-grounded="true"]');
+    if (card && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      activateReportCard(card);
+      return;
+    }
+    const mark = event.target.closest?.(".lx-depth-mark");
+    if (!mark) return;
+    const reader = mark.closest(".lx-depth-reader");
+    if (!reader) return;
+    if (event.key === "ArrowRight" || event.key === "]") {
+      event.preventDefault();
+      const marks = matchingMarks(reader);
+      const focusedIndex = marks.indexOf(mark);
+      const current = focusedIndex >= 0 ? focusedIndex : readerState.get(reader);
+      renderPosition(reader, current == null || current < 0 ? 0 : current + 1, true);
+    } else if (event.key === "ArrowLeft" || event.key === "[") {
+      event.preventDefault();
+      const marks = matchingMarks(reader);
+      const focusedIndex = marks.indexOf(mark);
+      const current = focusedIndex >= 0 ? focusedIndex : readerState.get(reader);
+      renderPosition(reader, current == null || current <= 0 ? 0 : current - 1, true);
+    } else if (event.key === "Escape") {
+      mark.blur();
+    }
+  });
 })();
 </script>
 """
@@ -386,7 +530,9 @@ body {
 }
 .gradio-container {
   max-width: 1440px !important;
-  padding-top: 22px !important;
+  overflow-x: clip !important;
+  overflow-y: visible !important;
+  padding-top: 46px !important;
 }
 .lx-hero {
   display: grid;
@@ -749,6 +895,21 @@ body {
 .lx-status strong {
   color: var(--lx-ink);
 }
+.lx-status .lx-running-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--lx-blue);
+  box-shadow: 0 0 0 3px rgba(138, 180, 248, .22);
+  vertical-align: 1px;
+  animation: lx-running-pulse 1.2s ease-in-out infinite;
+}
+@keyframes lx-running-pulse {
+  0%, 100% { opacity: .45; transform: scale(.86); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
 .block.lx-status .lx-status {
   margin: 0;
   padding: 0;
@@ -831,10 +992,51 @@ body {
   color: #eef3ff;
 }
 .lx-entity {
-  padding: 2px 2px 1px;
-  border-radius: 3px;
+  position: relative;
+  padding: 2px 3px 1px;
+  border-radius: 4px;
   color: inherit;
   background: transparent;
+  cursor: pointer;
+  transition: outline-color .15s ease, background-color .15s ease;
+}
+.lx-entity:hover,
+.lx-entity:focus,
+.lx-entity.lx-is-linked {
+  outline: 2px solid var(--lx-focus-ring);
+  outline-offset: 1px;
+}
+.lx-entity:hover::after,
+.lx-entity:focus::after {
+  position: absolute;
+  z-index: 6;
+  left: 0;
+  bottom: calc(100% + 7px);
+  width: max-content;
+  max-width: min(320px, 78vw);
+  padding: 7px 10px;
+  border: 1px solid var(--lx-line);
+  border-radius: 9px;
+  background: var(--lx-surface);
+  box-shadow: var(--lx-shadow);
+  color: var(--lx-ink);
+  content: attr(aria-label);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  pointer-events: none;
+  white-space: normal;
+}
+.lx-entity[data-tip-y="below"]:hover::after,
+.lx-entity[data-tip-y="below"]:focus::after {
+  top: calc(100% + 7px);
+  bottom: auto;
+}
+.lx-entity[data-tip-x="right"]:hover::after,
+.lx-entity[data-tip-x="right"]:focus::after {
+  left: auto;
+  right: 0;
 }
 .lx-tone-0 { background: #dbeafe; }
 .lx-tone-1 { background: #ede9fe; }
@@ -867,6 +1069,27 @@ mark.lx-tone-5 { background: rgba(34, 211, 238, .13); box-shadow: inset 0 -3px #
   border-left-width: 4px;
   border-radius: 13px;
   background: var(--lx-surface-raised);
+  transition:
+    border-color .15s ease,
+    background-color .15s ease,
+    box-shadow .15s ease,
+    transform .15s ease;
+}
+.lx-card[data-grounded="true"] {
+  cursor: pointer;
+}
+.lx-card[data-grounded="true"]:hover,
+.lx-card[data-grounded="true"].lx-is-linked {
+  border-color: var(--lx-blue);
+  background: var(--lx-link-hover);
+  box-shadow: 0 8px 22px rgba(11, 87, 208, .18);
+  transform: translateY(-1px);
+}
+.lx-card[data-grounded="true"]:focus-visible {
+  border-color: var(--lx-blue);
+  background: var(--lx-link-hover);
+  outline: 2px solid var(--lx-focus-ring);
+  outline-offset: 2px;
 }
 .lx-card-tone-0 { border-left-color: #60a5fa; }
 .lx-card-tone-1 { border-left-color: #a78bfa; }
@@ -1015,6 +1238,7 @@ div.form:has(#task-picker) {
 }
 .lx-depth-panel {
   overflow: hidden;
+  overflow: clip;
   border: 1px solid var(--lx-line);
   border-radius: 22px;
   background: var(--lx-surface);
@@ -1313,6 +1537,7 @@ div.form:has(#task-picker) {
   border-radius: 15px;
   background: var(--lx-surface-soft);
   color: var(--lx-ink);
+  contain: layout style;
   font-family: ui-serif, Georgia, Cambria, "Times New Roman", serif;
   font-size: 14px;
   line-height: 1.8;
@@ -1366,7 +1591,18 @@ div.form:has(#task-picker) {
   font-size: 12px;
   font-weight: 600;
   line-height: 1.4;
+  pointer-events: none;
   white-space: normal;
+}
+.lx-depth-mark[data-tip-y="below"]:focus::after,
+.lx-depth-mark[data-tip-y="below"]:hover::after {
+  top: calc(100% + 7px);
+  bottom: auto;
+}
+.lx-depth-mark[data-tip-x="right"]:focus::after,
+.lx-depth-mark[data-tip-x="right"]:hover::after {
+  left: auto;
+  right: 0;
 }
 .lx-depth-mark[data-new="true"] {
   text-decoration-line: underline;
@@ -1382,6 +1618,7 @@ div.form:has(#task-picker) {
 .lx-depth-reader[data-active-class="relationship"]
   .lx-depth-mark:not([data-class="relationship"]) {
   background: transparent !important;
+  border-color: transparent !important;
   box-shadow: none !important;
   text-decoration: none;
 }
@@ -1585,10 +1822,37 @@ figure.lx-depth-chart-narrow .lx-depth-zero-label {
   display: flex;
   min-height: 44px;
   align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   color: var(--lx-ink);
   font-size: 12px;
   font-weight: 800;
+  list-style: none;
   cursor: pointer;
+}
+.lx-method summary::-webkit-details-marker {
+  display: none;
+}
+.lx-method summary::after {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+  border-right: 2px solid var(--lx-muted);
+  border-bottom: 2px solid var(--lx-muted);
+  content: "";
+  transform: rotate(-45deg);
+  transition: transform .16s ease, border-color .16s ease;
+}
+.lx-method[open] > summary::after {
+  border-color: var(--lx-blue);
+  transform: rotate(45deg);
+}
+.lx-method summary:hover {
+  color: var(--lx-blue);
+}
+.lx-method summary:hover::after {
+  border-color: var(--lx-blue);
 }
 /* Same ul reset as .lx-depth-classes, and the marker the default layer used to
    supply goes with it, so restore both. No media query overrides this one. */
@@ -1627,6 +1891,7 @@ figure.lx-depth-chart-narrow .lx-depth-zero-label {
 }
 .lx-chunk-panel {
   overflow: hidden;
+  overflow: clip;
   border: 1px solid var(--lx-line);
   border-radius: 22px;
   background: var(--lx-surface);
@@ -2236,6 +2501,16 @@ figure.lx-depth-chart-narrow .lx-depth-zero-label {
   font-size: 12px;
   text-align: center;
 }
+@media (min-width: 1051px) {
+  .lx-depth-side,
+  .lx-chunk-side {
+    position: sticky;
+    top: 18px;
+    align-self: start;
+    max-height: calc(100vh - 36px);
+    overflow-y: auto;
+  }
+}
 @media (min-width: 721px) and (max-width: 1050px) {
   .lx-depth-intro {
     display: block;
@@ -2647,6 +2922,7 @@ figure.lx-depth-chart-narrow .lx-depth-zero-label {
 }
 @media (prefers-reduced-motion: reduce) {
   .lx-depth-text { scroll-behavior: auto; }
+  .lx-running-dot,
   .lx-star-count:not([hidden]),
   .lx-pipeline-dot,
   .lx-pipeline-workers i {
@@ -2736,6 +3012,7 @@ def load_preset(name: str) -> tuple[Any, ...]:
 def show_running_status() -> str:
     """Returns immediate progress copy before a live model request starts."""
     return (
+        '<span class="lx-running-dot" aria-hidden="true"></span>'
         "**Running live extraction…**  \n"
         "Grounding each extraction against the exact source text."
     )
@@ -2747,6 +3024,21 @@ def show_failed_status() -> str:
         "**Live extraction could not be completed.**  \n"
         "Your inputs are preserved. Adjust the task or try again in a moment."
     )
+
+
+def _begin_live_run() -> tuple[str, dict[str, Any]]:
+    return (
+        show_running_status(),
+        gr.update(interactive=False, value="Running live extraction…"),
+    )
+
+
+def _reset_run_button() -> dict[str, Any]:
+    return gr.update(interactive=True, value="Run live extraction")
+
+
+def _fail_live_run() -> tuple[str, dict[str, Any]]:
+    return show_failed_status(), _reset_run_button()
 
 
 def _enforce_rate_limit(request: gr.Request | None) -> None:
@@ -2761,6 +3053,22 @@ def _enforce_rate_limit(request: gr.Request | None) -> None:
     client_id = forwarded_client or getattr(client, "host", None) or "anonymous"
     now = time.monotonic()
     with _RATE_LOCK:
+        if len(_REQUEST_TIMES) >= _MAX_RATE_LIMIT_CLIENTS and client_id not in _REQUEST_TIMES:
+            stale_clients = [
+                key
+                for key, times in _REQUEST_TIMES.items()
+                if not times or now - times[-1] >= _RATE_WINDOW_SECONDS
+            ]
+            for key in stale_clients:
+                del _REQUEST_TIMES[key]
+            while len(_REQUEST_TIMES) >= _MAX_RATE_LIMIT_CLIENTS:
+                oldest_key = min(
+                    _REQUEST_TIMES,
+                    key=lambda key: _REQUEST_TIMES[key][-1]
+                    if _REQUEST_TIMES[key]
+                    else float("-inf"),
+                )
+                del _REQUEST_TIMES[oldest_key]
         recent = _REQUEST_TIMES[client_id]
         while recent and now - recent[0] >= _RATE_WINDOW_SECONDS:
             recent.popleft()
@@ -2812,6 +3120,10 @@ def run_extraction(
             temperature=0.0,
             max_char_buffer=3_000,
             max_workers=2,
+            language_model_params={
+                "http_options": {"timeout": _LIVE_TIMEOUT_MS},
+                "max_retries": 1,
+            },
             show_progress=False,
         )
         records = records_from_extractions(source, result.extractions)
@@ -3190,6 +3502,7 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
                                 value=_INITIAL.rows,
                                 headers=_TABLE_HEADERS,
                                 datatype=["str", "str", "str", "str", "str"],
+                                column_widths=["104px", "185px", "195px", "96px", "106px"],
                                 interactive=False,
                                 wrap=True,
                             )
@@ -3237,9 +3550,9 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
         show_progress="hidden",
     )
     run_event = run_button.click(
-        fn=show_running_status,
+        fn=_begin_live_run,
         inputs=None,
-        outputs=status,
+        outputs=[status, run_button],
         queue=False,
         api_name=False,
     )
@@ -3248,12 +3561,20 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
         inputs=[source, prompt, example_text, example_json],
         outputs=[highlighted, table, structured, code, status],
         concurrency_limit=2,
+        show_progress="hidden",
         api_name="extract",
     )
-    live_event.failure(
-        fn=show_failed_status,
+    live_event.success(
+        fn=_reset_run_button,
         inputs=None,
-        outputs=status,
+        outputs=run_button,
+        queue=False,
+        api_name=False,
+    )
+    live_event.failure(
+        fn=_fail_live_run,
+        inputs=None,
+        outputs=[status, run_button],
         queue=False,
         api_name=False,
     )

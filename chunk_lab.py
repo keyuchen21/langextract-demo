@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections import Counter
 from dataclasses import dataclass
 from hashlib import sha256
@@ -121,20 +122,25 @@ def _record_from_dict(item: Any, source: str) -> ChunkRecord:
     return record
 
 
-def _overlaps(left: ChunkRecord, right: ChunkRecord) -> bool:
-    return left.start < right.end and right.start < left.end
-
-
 def _merge_records(
     record_groups: Iterable[Iterable[ChunkRecord]],
 ) -> list[ChunkRecord]:
     merged: list[ChunkRecord] = []
+    starts: list[int] = []
+    ends: list[int] = []
     for records in record_groups:
         for record in records:
-            if any(_overlaps(record, existing) for existing in merged):
+            if record.start < 0 or record.end <= record.start:
                 continue
-            merged.append(record)
-    return sorted(merged, key=lambda record: (record.start, record.end))
+            index = bisect_left(starts, record.start)
+            if index > 0 and ends[index - 1] > record.start:
+                continue
+            if index < len(starts) and starts[index] < record.end:
+                continue
+            starts.insert(index, record.start)
+            ends.insert(index, record.end)
+            merged.insert(index, record)
+    return merged
 
 
 def load_chunk_lab(root: Path | str = DEFAULT_CHUNK_ROOT) -> ChunkLab:

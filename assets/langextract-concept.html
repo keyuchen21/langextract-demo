@@ -88,22 +88,25 @@
       padding: 12px;
     }
     .mobile-rail {
+      position: relative;
+      z-index: 6;
       display: flex;
       gap: 4px;
       width: 150px;
       margin: 0 auto 9px;
     }
-    .mobile-rail span {
+    .mobile-rail button {
+      position: relative;
       flex: 1;
       height: 3px;
-      overflow: hidden;
       border-radius: 2px;
       background: var(--hair);
     }
-    .mobile-rail span::after {
+    .mobile-rail button::after {
       display: block;
       width: 100%;
       height: 100%;
+      border-radius: 2px;
       background: var(--accent);
       content: "";
       transform: scaleX(0);
@@ -261,11 +264,87 @@
       font-weight: 600;
       letter-spacing: -.03em;
     }
-    .mobile-logo span {
+    .mobile-logo strong .cb { color: #4285F4 }
+    .mobile-logo strong .cr { color: #EA4335 }
+    .mobile-logo strong .cy { color: #FBBC05 }
+    .mobile-logo strong .cg { color: #34A853 }
+    .mobile-logo > span {
       display: block;
       margin-top: 5px;
       color: var(--muted);
       font-size: 12px;
+    }
+  }
+
+  /* ---- playback controls ------------------------------------------------- */
+  .ctrl-toggle {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    z-index: 10;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border: 1px solid var(--hair);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--muted);
+    font: 600 11px/1 "Google Sans", Roboto, -apple-system, "Segoe UI", sans-serif;
+    cursor: pointer;
+    opacity: .84;
+    transition: opacity .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .ctrl-toggle[hidden] {
+    display: none;
+  }
+  .ctrl-toggle:hover {
+    opacity: 1;
+    color: var(--ink);
+    border-color: var(--accent);
+  }
+  .ctrl-toggle:focus-visible {
+    opacity: 1;
+    color: var(--ink);
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  button.seg-btn {
+    position: relative;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    overflow: visible;
+  }
+  button.seg-btn::before {
+    content: '';
+    position: absolute;
+    inset: -11px -2px;
+  }
+  button.seg-btn::after {
+    border-radius: 2px;
+  }
+  button.seg-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  :root[data-paused="true"] .stage *,
+  :root[data-paused="true"] .stage *::before,
+  :root[data-paused="true"] .stage *::after,
+  :root[data-paused="true"] .mobile-stage *,
+  :root[data-paused="true"] .mobile-stage *::before,
+  :root[data-paused="true"] .mobile-stage *::after {
+    animation-play-state: paused !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-paused="false"]) .stage *,
+    :root:not([data-paused="false"]) .stage *::before,
+    :root:not([data-paused="false"]) .stage *::after,
+    :root:not([data-paused="false"]) .mobile-stage *,
+    :root:not([data-paused="false"]) .mobile-stage *::before,
+    :root:not([data-paused="false"]) .mobile-stage *::after {
+      animation-play-state: paused !important;
     }
   }
 
@@ -274,8 +353,10 @@
      offsets the FIRST iteration, so a looping rail built on delays desyncs. */
   .rail {
     position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    z-index: 6;
     display: flex; gap: 6px; animation: railOut 25s var(--phase) infinite;
   }
+  .rail:has(:focus-visible) { opacity: 1 !important; }
   @keyframes railOut { 0%,85.44%{opacity:1} 88.80%,100%{opacity:0} }
   .seg {
     width: 40px; height: 3px; border-radius: 2px;
@@ -297,7 +378,7 @@
   @keyframes f5 { 0%,52%{transform:scaleX(0)} 62.40%,100%{transform:scaleX(1)} }
 
   /* ---- step caption ------------------------------------------------------ */
-  .caption { position: absolute; top: 26px; left: 0; width: 100%; text-align: center; }
+  .caption { position: absolute; top: 26px; left: 0; width: 100%; text-align: center; pointer-events: none; }
   .step {
     position: absolute; left: 0; width: 100%; font-size: 14px;
     opacity: 0; animation: 25s var(--phase) infinite;
@@ -506,6 +587,7 @@
   .logo {
     position: absolute; inset: 0; display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 10px;
+    pointer-events: none;
     opacity: 0; animation: logoIn 25s var(--phase) infinite;
   }
   @keyframes logoIn { 0%,86.4%{opacity:0;transform:scale(.97)} 89.3%,96.5%{opacity:1;transform:none} 100%{opacity:0;transform:scale(.99)} }
@@ -520,10 +602,16 @@
   .logo-s { font-size: 16px; color: var(--ink); opacity: .78 }
 </style>
 
+<button type="button" class="ctrl-toggle" id="ctrl-toggle" aria-label="Pause overview animation">Pause</button>
+
 <div class="mobile-stage" aria-label="How LangExtract works">
-  <div class="mobile-rail" aria-hidden="true">
-    <span class="mg1"></span><span class="mg2"></span><span class="mg3"></span>
-    <span class="mg4"></span><span class="mg5"></span><span class="mg6"></span>
+  <div class="mobile-rail" role="group" aria-label="Animation steps">
+    <button type="button" class="seg-btn mg1" data-beat="0.6" aria-label="Jump to step 1: Input text"></button>
+    <button type="button" class="seg-btn mg2" data-beat="3.5" aria-label="Jump to step 2: Instruction and examples"></button>
+    <button type="button" class="seg-btn mg3" data-beat="7.4" aria-label="Jump to step 3: Chunk the input"></button>
+    <button type="button" class="seg-btn mg4" data-beat="10.6" aria-label="Jump to step 4: Extract in parallel"></button>
+    <button type="button" class="seg-btn mg5" data-beat="14.2" aria-label="Jump to step 5: Extractions"></button>
+    <button type="button" class="seg-btn mg6" data-beat="19.5" aria-label="Jump to step 6: Source grounding"></button>
   </div>
   <div class="mobile-scene m1">
     <div class="mobile-caption"><b>Input text</b> <span>· raw and unprocessed</span></div>
@@ -568,7 +656,7 @@
   </div>
   <div class="mobile-scene m7">
     <div class="mobile-logo">
-      <strong>LangExtract</strong>
+      <strong role="img" aria-label="LangExtract"><span class="cb" aria-hidden="true">L</span><span class="cr" aria-hidden="true">a</span><span class="cy" aria-hidden="true">n</span><span class="cb" aria-hidden="true">g</span><span class="cg" aria-hidden="true">E</span><span class="cr" aria-hidden="true">x</span><span class="cb" aria-hidden="true">t</span><span class="cr" aria-hidden="true">r</span><span class="cy" aria-hidden="true">a</span><span class="cb" aria-hidden="true">c</span><span class="cg" aria-hidden="true">t</span></strong>
       <span>Structured extraction, grounded to source text.</span>
     </div>
   </div>
@@ -576,9 +664,13 @@
 
 <div class="stage" id="stage">
 
-  <div class="rail">
-    <div class="seg g1"></div><div class="seg g2"></div><div class="seg g3"></div>
-    <div class="seg g4"></div><div class="seg g5"></div><div class="seg g6"></div>
+  <div class="rail" role="group" aria-label="Animation steps">
+    <button type="button" class="seg seg-btn g1" data-beat="0.6" aria-label="Jump to step 1: Input text"></button>
+    <button type="button" class="seg seg-btn g2" data-beat="3.5" aria-label="Jump to step 2: Instruction and examples"></button>
+    <button type="button" class="seg seg-btn g3" data-beat="7.4" aria-label="Jump to step 3: Chunk the input"></button>
+    <button type="button" class="seg seg-btn g4" data-beat="10.6" aria-label="Jump to step 4: Extract in parallel"></button>
+    <button type="button" class="seg seg-btn g5" data-beat="14.2" aria-label="Jump to step 5: Extractions"></button>
+    <button type="button" class="seg seg-btn g6" data-beat="19.5" aria-label="Jump to step 6: Source grounding"></button>
   </div>
 
   <div class="caption">
@@ -667,7 +759,7 @@
   </svg>
 
   <div class="logo">
-    <div class="logo-w"><span class="cb">L</span><span class="cr">a</span><span class="cy">n</span><span class="cb">g</span><span class="cg">E</span><span class="cr">x</span><span class="cb">t</span><span class="cr">r</span><span class="cy">a</span><span class="cb">c</span><span class="cg">t</span></div>
+    <div class="logo-w" role="img" aria-label="LangExtract"><span class="cb" aria-hidden="true">L</span><span class="cr" aria-hidden="true">a</span><span class="cy" aria-hidden="true">n</span><span class="cb" aria-hidden="true">g</span><span class="cg" aria-hidden="true">E</span><span class="cr" aria-hidden="true">x</span><span class="cb" aria-hidden="true">t</span><span class="cr" aria-hidden="true">r</span><span class="cy" aria-hidden="true">a</span><span class="cb" aria-hidden="true">c</span><span class="cg" aria-hidden="true">t</span></div>
     <div class="logo-s">Structured extraction, grounded to the source text.</div>
   </div>
 </div>
@@ -682,15 +774,39 @@
   ];
   let stageScale = 1;
 
+  function offsetWithin(el, ancestor) {
+    let x = 0;
+    let y = 0;
+    let cur = el;
+    while (cur && cur !== ancestor) {
+      x += cur.offsetLeft;
+      y += cur.offsetTop;
+      cur = cur.offsetParent;
+    }
+    return { x, y };
+  }
+
   function wire() {
-    const base = document.getElementById('stage').getBoundingClientRect();
+    // Measure tokens relative to .doc and entities relative to .panel's resting
+    // beat-6 geometry (left: 456, top: 68) so connectors stay exact regardless
+    // of frame-0 translateY(-6px) or beat-4 full-stage panel expansion.
+    const doc = document.querySelector('.doc');
+    const panel = document.querySelector('.panel');
+    if (!doc || !panel) return;
+    const docRect = doc.getBoundingClientRect();
+    const docLeft = 32;
+    const docTop = 68;
+    const panelLeft = 456 + panel.clientLeft;
+    const panelTop = 68 + panel.clientTop;
     for (const [tokId, entId, lnkId] of PAIRS) {
-      const t = document.getElementById(tokId).getBoundingClientRect();
-      const e = document.getElementById(entId).getBoundingClientRect();
-      const x1 = (t.right - base.left) / stageScale + 3;
-      const y1 = (t.top - base.top + t.height / 2) / stageScale;
-      const x2 = (e.left - base.left) / stageScale - 3;
-      const y2 = (e.top - base.top + e.height / 2) / stageScale;
+      const tok = document.getElementById(tokId);
+      const ent = document.getElementById(entId);
+      const t = tok.getBoundingClientRect();
+      const entPos = offsetWithin(ent, panel);
+      const x1 = docLeft + (t.right - docRect.left) / stageScale + 3;
+      const y1 = docTop + (t.top - docRect.top + t.height / 2) / stageScale;
+      const x2 = panelLeft + entPos.x - 3;
+      const y2 = panelTop + entPos.y + ent.offsetHeight / 2;
       const mid = (x1 + x2) / 2;
       const path = document.getElementById(lnkId);
       // Drawn from the ENTITY back to the source token: the extraction points
@@ -722,6 +838,39 @@
     }
   }
 
+  const toggleBtn = document.getElementById('ctrl-toggle');
+  const setPaused = (paused) => {
+    document.documentElement.dataset.paused = paused ? 'true' : 'false';
+    if (toggleBtn) {
+      toggleBtn.textContent = paused ? 'Play' : 'Pause';
+      toggleBtn.setAttribute(
+        'aria-label',
+        paused ? 'Play overview animation' : 'Pause overview animation'
+      );
+    }
+  };
+  const seekTo = (seconds) => {
+    const targetMs = seconds * 1000;
+    for (const anim of document.getAnimations()) {
+      try {
+        const timing = anim.effect && anim.effect.getTiming();
+        if (!timing || timing.duration !== 25000) continue;
+        const delay = Number(timing.delay) || 0;
+        anim.currentTime = ((targetMs + delay) % 25000 + 25000) % 25000;
+      } catch (_) {}
+    }
+  };
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+      setPaused(document.documentElement.dataset.paused !== 'true');
+    });
+  }
+  for (const segBtn of document.querySelectorAll('.seg-btn[data-beat]')) {
+    segBtn.addEventListener('click', () => {
+      seekTo(parseFloat(segBtn.dataset.beat));
+    });
+  }
+
   fitStage();
   syncTheme();
   if (document.fonts && document.fonts.ready) {
@@ -729,13 +878,27 @@
   }
   addEventListener('resize', fitStage);
   try {
-    new MutationObserver(syncTheme).observe(parent.document.documentElement, {
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(parent.document.documentElement, {
       attributes: true,
       attributeFilter: ['class'],
-      subtree: true,
     });
+    if (parent.document.body) {
+      observer.observe(parent.document.body, {
+        attributes: true,
+        attributeFilter: ['class'],
+      });
+    }
   } catch (_) {
     // Cross-origin embedding can still rely on prefers-color-scheme.
+  }
+
+  const prefersReduced =
+    window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (prefersReduced) {
+    seekTo(19.5);
+    setPaused(true);
   }
 
   // Frame-capture hook: "?t=12.5" freezes the timeline at that second so a
@@ -743,6 +906,7 @@
   // Inert without the query param.
   const at = new URLSearchParams(location.search).get('t');
   if (at !== null) {
+    if (toggleBtn) toggleBtn.hidden = true;
     const ms = parseFloat(at) * 1000;
     const freeze = () => document.getAnimations()
       .forEach(a => { a.pause(); a.currentTime = ms; });

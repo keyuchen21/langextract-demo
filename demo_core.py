@@ -361,40 +361,59 @@ def _cached_records(preset: Preset) -> list[ExtractionRecord]:
     return records
 
 
-def render_highlighted_html(source: str, records: Iterable[ExtractionRecord]) -> str:
-    """Renders exact grounded spans while escaping all model-controlled text."""
-    records = list(records)
+def _mark_detail(record: ExtractionRecord) -> str:
+    base = f"{record.extraction_class}: {record.extraction_text}"
+    if not record.attributes:
+        return base
+    attrs = " · ".join(
+        f"{key}: {_attribute_value(value)}"
+        for key, value in record.attributes.items()
+    )
+    return f"{base} · {attrs}"
+
+
+def _render_highlighted_with_indices(
+    source: str, records: list[ExtractionRecord]
+) -> tuple[str, set[int]]:
     tone_by_class: dict[str, int] = {}
     for record in records:
         tone_by_class.setdefault(record.extraction_class, len(tone_by_class) % 6)
     grounded = sorted(
         (
-            record
-            for record in records
+            (record_index, record)
+            for record_index, record in enumerate(records)
             if record.start is not None and record.end is not None
         ),
-        key=lambda record: (record.start, record.end),
+        key=lambda item: (item[1].start, item[1].end),
     )
     parts = ['<div class="lx-document">']
+    rendered_indices: set[int] = set()
     cursor = 0
-    for record in grounded:
+    for record_index, record in grounded:
         assert record.start is not None and record.end is not None
         if record.start < cursor:
             continue
+        rendered_indices.add(record_index)
         parts.append(escape(source[cursor : record.start]))
         tone = tone_by_class[record.extraction_class]
+        detail = _mark_detail(record)
         parts.append(
             f'<mark class="lx-entity lx-tone-{tone}" '
             f'data-class="{escape(record.extraction_class)}" data-tone="{tone}" '
-            f'title="{escape(record.extraction_class)}" '
-            f'aria-label="{escape(record.extraction_class)}: '
-            f'{escape(source[record.start : record.end])}">'
+            f'data-record-index="{record_index}" tabindex="0" '
+            f'aria-label="{escape(detail)}">'
             f"{escape(source[record.start : record.end])}</mark>"
         )
         cursor = record.end
     parts.append(escape(source[cursor:]))
     parts.append("</div>")
-    return "".join(parts)
+    return "".join(parts), rendered_indices
+
+
+def render_highlighted_html(source: str, records: Iterable[ExtractionRecord]) -> str:
+    """Renders exact grounded spans while escaping all model-controlled text."""
+    rendered, _ = _render_highlighted_with_indices(source, list(records))
+    return rendered
 
 
 def _plural_class_name(extraction_class: str, count: int) -> str:
@@ -451,7 +470,10 @@ def render_report_html(source: str, records: Iterable[ExtractionRecord]) -> str:
             )
         parts.append("</div>")
 
-    parts.append(render_highlighted_html(source, records))
+    highlighted_html, rendered_indices = _render_highlighted_with_indices(
+        source, records
+    )
+    parts.append(highlighted_html)
     if not records:
         parts.extend(
             [
@@ -465,14 +487,21 @@ def render_report_html(source: str, records: Iterable[ExtractionRecord]) -> str:
         return "".join(parts)
 
     parts.append('<div class="lx-cards" aria-label="Extraction details">')
-    for record in records:
+    for record_index, record in enumerate(records):
         tone = tone_by_class[record.extraction_class]
         grounded = record.start is not None and record.end is not None
+        is_linked_mark = record_index in rendered_indices
+        grounded_attr = (
+            ' data-grounded="true" role="button" tabindex="0"'
+            if is_linked_mark
+            else ""
+        )
         parts.extend(
             [
                 f'<article class="lx-card lx-card-tone-{tone}" '
                 f'data-class="{escape(record.extraction_class)}" '
-                f'data-tone="{tone}">',
+                f'data-tone="{tone}" data-record-index="{record_index}"'
+                f"{grounded_attr}>",
                 '<div class="lx-card-top">',
                 f'<span class="lx-card-class">{escape(record.extraction_class)}</span>',
                 (
