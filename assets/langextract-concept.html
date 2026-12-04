@@ -16,7 +16,8 @@
        beat 6  source grounding        15.6 – 21.6s  62.4  – 86.4%
        beat 7  wordmark                21.6 – 25.0s  86.4  – 100%          */
   :root {
-    --doc:    #DADCE0;
+    --doc:    #EDF1F7;
+    --doc-border: #9AA7B8;
     --panel:  #3C4043;
     --stroke: #5F6368;
     --accent: #4285f4;
@@ -27,7 +28,16 @@
     --ink:  #202124;  --muted: #5F6368;
     /* Fixed across themes: the document card is always light-on-dark-text. */
     --doc-ink: #202124;  --doc-lbl: #5F6368;
-    --bg:   #ffffff;  --card:  #ffffff;  --hair: #E8EAED;
+    --bg:   #ffffff;  --card:  #ffffff;  --hair: #E2E8F0;
+    --model-ink: #0b57d0;
+    --model-bg: rgba(11, 87, 208, .10);
+    --model-border: rgba(11, 87, 208, .42);
+    --model-sub: #1a56db;
+    --entity-ink: #202124;
+    --entity-bg: #f1f5f9;
+    --lnk-blue: #1a73e8;
+    --lnk-yellow: #b45309;
+    --lnk-red: #d93025;
 
     /* Rotate the loop's cut point so frame 0 lands on the finished wordmark
        instead of raw monospace 21.6s in. Every timeline animation shares the
@@ -36,20 +46,47 @@
     --phase: -23.3s;
   }
   @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #17181A; --card: #212327; --ink: #E8EAED;
+    :root:not([data-theme="light"]) {
+      --bg: #151c2b; --card: #1b2435; --ink: #E8EAED;
       /* Kept well clear of --panel: the light-document vs dark-panel contrast
          is the logo's own metaphor and collapses if these greys converge. */
-      --muted: #9AA0A6; --hair: #3C4043; --doc: #CDD0D4;
+      --muted: #9AA0A6; --hair: #303b50; --doc: #CDD0D4; --doc-border: transparent;
+      --model-ink: #ffffff;
+      --model-bg: rgba(66, 133, 244, .16);
+      --model-border: rgba(66, 133, 244, .65);
+      --model-sub: var(--blue-i);
+      --entity-ink: #ffffff;
+      --entity-bg: rgba(255, 255, 255, .06);
+      --lnk-blue: var(--blue-i);
+      --lnk-yellow: var(--yellow-i);
+      --lnk-red: var(--red-i);
     }
   }
   :root[data-theme="light"] {
     --bg: #ffffff; --card: #ffffff; --ink: #202124;
-    --muted: #5F6368; --hair: #E8EAED; --doc: #DADCE0;
+    --muted: #5F6368; --hair: #E2E8F0; --doc: #EDF1F7; --doc-border: #9AA7B8;
+    --model-ink: #0b57d0;
+    --model-bg: rgba(11, 87, 208, .10);
+    --model-border: rgba(11, 87, 208, .42);
+    --model-sub: #1a56db;
+    --entity-ink: #202124;
+    --entity-bg: #f1f5f9;
+    --lnk-blue: #1a73e8;
+    --lnk-yellow: #b45309;
+    --lnk-red: #d93025;
   }
   :root[data-theme="dark"] {
-    --bg: #17181A; --card: #212327; --ink: #E8EAED;
-    --muted: #9AA0A6; --hair: #3C4043; --doc: #CDD0D4;
+    --bg: #151c2b; --card: #1b2435; --ink: #E8EAED;
+    --muted: #9AA0A6; --hair: #303b50; --doc: #CDD0D4; --doc-border: transparent;
+    --model-ink: #ffffff;
+    --model-bg: rgba(66, 133, 244, .16);
+    --model-border: rgba(66, 133, 244, .65);
+    --model-sub: var(--blue-i);
+    --entity-ink: #ffffff;
+    --entity-bg: rgba(255, 255, 255, .06);
+    --lnk-blue: var(--blue-i);
+    --lnk-yellow: var(--yellow-i);
+    --lnk-red: var(--red-i);
   }
 
   * { box-sizing: border-box; }
@@ -168,7 +205,7 @@
       line-height: 1.55;
     }
     .mobile-copy strong {
-      color: var(--accent);
+      color: var(--model-ink);
       font-weight: 650;
     }
     .mobile-example {
@@ -210,17 +247,17 @@
     }
     .mobile-model strong {
       padding: 16px 34px;
-      border: 1px solid rgba(66, 133, 244, .65);
+      border: 1px solid var(--model-border);
       border-radius: 13px;
-      color: #fff;
-      background: rgba(66, 133, 244, .16);
+      color: var(--model-ink);
+      background: var(--model-bg);
       font-size: 18px;
       box-shadow: 0 0 0 7px rgba(66, 133, 244, .07);
     }
     .mobile-model span {
       display: block;
       margin-top: 8px;
-      color: var(--blue-i);
+      color: var(--model-sub);
       font-family: ui-monospace, monospace;
       font-size: 10px;
       text-align: center;
@@ -233,13 +270,13 @@
       padding: 7px 9px;
       border-left: 3px solid var(--dim);
       border-radius: 8px;
-      color: #fff;
-      background: rgba(255, 255, 255, .06);
+      color: var(--entity-ink);
+      background: var(--entity-bg);
       font-family: ui-monospace, monospace;
       font-size: 10.5px;
     }
     .mobile-entity.grounded {
-      border-left-color: var(--blue-i);
+      border-left-color: var(--lnk-blue);
     }
     .mobile-source {
       padding: 12px 14px;
@@ -292,7 +329,7 @@
     color: var(--muted);
     font: 600 11px/1 "Google Sans", Roboto, -apple-system, "Segoe UI", sans-serif;
     cursor: pointer;
-    opacity: .84;
+    opacity: .92;
     transition: opacity .15s ease, color .15s ease, border-color .15s ease;
   }
   .ctrl-toggle[hidden] {
@@ -396,7 +433,8 @@
   /* ---- source document --------------------------------------------------- */
   .doc {
     position: absolute; left: 32px; top: 68px; width: 392px; height: 228px;
-    background: var(--doc); border-radius: 18px; padding: 15px 18px;
+    background: var(--doc); border: 1px solid var(--doc-border);
+    border-radius: 18px; padding: 15px 18px;
     opacity: 0; overflow: hidden; animation: docIn 25s var(--phase) infinite;
   }
   @keyframes docIn {
@@ -576,9 +614,9 @@
   }
   /* Staggered starts, COMMON end: a delay would push the last connector's fade
      past the wordmark and leave a stray curve on the closing card. */
-  #lnk-med  { stroke: var(--blue-i);   animation-name: d1 }
-  #lnk-cond { stroke: var(--yellow-i); animation-name: d2 }
-  #lnk-symp { stroke: var(--red-i);    animation-name: d3 }
+  #lnk-med  { stroke: var(--lnk-blue);   animation-name: d1 }
+  #lnk-cond { stroke: var(--lnk-yellow); animation-name: d2 }
+  #lnk-symp { stroke: var(--lnk-red);    animation-name: d3 }
   @keyframes d1 { 0%,63.84%{stroke-dashoffset:var(--len);opacity:0} 64.80%{opacity:1} 69.12%,84.48%{stroke-dashoffset:0;opacity:1} 86.88%,100%{stroke-dashoffset:0;opacity:0} }
   @keyframes d2 { 0%,64.80%{stroke-dashoffset:var(--len);opacity:0} 65.76%{opacity:1} 70.08%,84.48%{stroke-dashoffset:0;opacity:1} 86.88%,100%{stroke-dashoffset:0;opacity:0} }
   @keyframes d3 { 0%,65.76%{stroke-dashoffset:var(--len);opacity:0} 66.72%{opacity:1} 71.04%,84.48%{stroke-dashoffset:0;opacity:1} 86.88%,100%{stroke-dashoffset:0;opacity:0} }
@@ -831,7 +869,16 @@
 
   function syncTheme() {
     try {
-      const dark = Boolean(parent.document.querySelector('.dark'));
+      const root = parent.document.documentElement;
+      const explicit = root && root.dataset ? root.dataset.theme : '';
+      if (explicit === 'light' || explicit === 'dark') {
+        document.documentElement.dataset.theme = explicit;
+        return;
+      }
+      const dark = Boolean(
+        (root && root.classList.contains('dark')) ||
+        (parent.document.body && parent.document.body.classList.contains('dark'))
+      );
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     } catch (_) {
       // The system color scheme remains a safe fallback.
@@ -881,7 +928,7 @@
     const observer = new MutationObserver(syncTheme);
     observer.observe(parent.document.documentElement, {
       attributes: true,
-      attributeFilter: ['class'],
+      attributeFilter: ['class', 'data-theme'],
     });
     if (parent.document.body) {
       observer.observe(parent.document.body, {

@@ -195,6 +195,64 @@ class AppPerformanceTest(unittest.TestCase):
         # This one keeps its bare rules for the properties the theme leaves
         # alone, so only the box properties are doubled.
         self.assertIn(".lx-depth-classes.lx-depth-classes {", app._CSS)
+        self.assertIn(".lx-new-class.lx-new-class {", app._CSS)
+        self.assertIn(".lx-theme-switch button.lx-theme-btn {", app._CSS)
+        self.assertIn(".lx-hero a.lx-conference-badge,", app._CSS)
+        self.assertIn("span.lx-grounding.lx-grounded {", app._CSS)
+        self.assertIn("span.lx-grounding.lx-ungrounded {", app._CSS)
+        self.assertIn(".lx-hero .lx-eyebrow-group p.lx-eyebrow {", app._CSS)
+
+    def test_css_avoids_gradio_cssom_shorthand_var_longhand_conflicts(self):
+        # Gradio's CSSOM re-serializer empties a shorthand containing var(...)
+        # when a true subproperty longhand appears in the same declaration block.
+        subproperties = {
+            "background": {
+                "background-color",
+                "background-image",
+                "background-position",
+                "background-size",
+                "background-repeat",
+                "background-origin",
+                "background-clip",
+                "background-attachment",
+            },
+            "border": {
+                "border-width",
+                "border-style",
+                "border-color",
+                "border-top",
+                "border-right",
+                "border-bottom",
+                "border-left",
+                "border-top-width",
+                "border-right-width",
+                "border-bottom-width",
+                "border-left-width",
+                "border-top-style",
+                "border-right-style",
+                "border-bottom-style",
+                "border-left-style",
+                "border-top-color",
+                "border-right-color",
+                "border-bottom-color",
+                "border-left-color",
+            },
+        }
+        for match in re.finditer(r"([^{}@]+)\{([^{}]+)\}", app._CSS):
+            selector = " ".join(match.group(1).split())
+            props = {}
+            for declaration in match.group(2).split(";"):
+                if ":" in declaration:
+                    key, value = declaration.split(":", 1)
+                    props[key.strip()] = value.strip()
+            for shorthand, longs in subproperties.items():
+                if shorthand in props and "var(" in props[shorthand]:
+                    conflicts = sorted(longs.intersection(props))
+                    self.assertEqual(
+                        conflicts,
+                        [],
+                        msg=f"{selector} mixes {shorthand} with {conflicts}",
+                    )
 
     def test_lazy_events_bind_each_tab_to_its_matching_panel(self):
         components_by_id = {
@@ -389,7 +447,20 @@ class AppPerformanceTest(unittest.TestCase):
         self.assertIn(".mobile-logo > span {", concept)
         self.assertIn("pointer-events: none;", concept)
         self.assertIn('aria-label="LangExtract"', concept)
+        self.assertIn("--model-ink:", concept)
+        self.assertIn("--entity-ink:", concept)
+        self.assertIn("--lnk-yellow:", concept)
+        self.assertIn("attributeFilter: ['class', 'data-theme']", concept)
+        self.assertNotIn("parent.document.querySelector('.dark')", concept)
         self.assertNotIn("subtree: true", concept)
+
+    def test_playground_table_configures_wider_type_column_widths(self):
+        source = Path(app.__file__).read_text()
+
+        self.assertIn(
+            'column_widths=["128px", "185px", "195px", "96px", "108px"]',
+            source,
+        )
 
 
 if __name__ == "__main__":

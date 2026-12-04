@@ -791,7 +791,7 @@ class DepthUiContractTest(unittest.TestCase):
             tablet_rules,
             r"\.lx-depth-reader header\s*\{\s*display: block;",
         )
-        self.assertIn("Google release blog ↗", source)
+        self.assertIn('Google release blog <span aria-hidden="true">↗</span>', source)
         self.assertIn('"Few-shot example",', source)
         self.assertIn("open=True", source)
         self.assertNotIn("Few-shot example · advanced", source)
@@ -811,24 +811,26 @@ class DepthUiContractTest(unittest.TestCase):
         self.assertIn(".lx-inputs .cm-editor", source)
         self.assertIn("max-height: 180px", source)
         self.assertIn(
-            'aria-label="Official LangExtract announcement on the Google '
-            'Developers Blog"',
+            'aria-label="Google release blog: official LangExtract announcement '
+            'on the Google Developers Blog"',
             source,
         )
         self.assertIn("https://x.com/intent/post?text=", source)
         self.assertIn("%23LangExtract", source)
+        self.assertIn("%23NeurIPS2026", source)
         self.assertIn("%40AkshayGoelMD", source)
-        self.assertIn("%40Google", source)
+        self.assertIn("%40GoogleResearch", source)
         self.assertIn(
-            "A%20Python%20library%20for%20LLM%20information%20extraction"
-            "%20with%20source%20grounding",
+            "open-source%20Python%20library%20for%20LLM%20extraction"
+            "%20with%20exact%20source%20grounding",
             source,
         )
+        self.assertIn("google-langextract.hf.space", source)
         self.assertIn("google%2Flangextract", source)
         self.assertNotIn("%E2%AD%90", source)
         self.assertNotIn("%F0%9F%A7%AA", source)
         self.assertNotIn("Live%20demo", source)
-        self.assertIn("Share on X", source)
+        self.assertIn("Share at NeurIPS", source)
         self.assertNotIn("twitter.com", source)
         self.assertIn("Source-grounded report", depth_source)
         self.assertIn("extraction report through pass", depth_source)

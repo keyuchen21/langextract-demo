@@ -1,10 +1,13 @@
 import ast
 import hashlib
+from html.parser import HTMLParser
 import json
 from pathlib import Path
+import re
 import struct
 from types import SimpleNamespace
 import unittest
+from urllib.parse import parse_qs, urlparse
 
 import demo_core
 
@@ -200,7 +203,9 @@ class AppUiContractTest(unittest.TestCase):
         self.assertIn("gr.themes.Soft", source)
         self.assertIn('with gr.Tab("Report")', source)
         self.assertIn("gr.Radio(", source)
-        self.assertIn(".lx-document {\n  border-color: #36445e;", source)
+        self.assertIn("border: 1px solid var(--lx-doc-border);", source)
+        self.assertIn("--lx-doc-border: #cbd7e8;", source)
+        self.assertIn("--lx-doc-border: #36445e;", source)
 
     def test_resource_links_keep_button_styling_in_every_browser_state(self):
         source = Path(__file__).with_name("app.py").read_text()
@@ -209,16 +214,61 @@ class AppUiContractTest(unittest.TestCase):
         self.assertIn(".lx-links a.lx-link-primary:visited", source)
         self.assertIn(".lx-links a.lx-link-primary:active", source)
         self.assertIn(".lx-links a.lx-link-primary span", source)
+        self.assertIn(".lx-links a.lx-link-primary :is(svg, svg *)", source)
+        self.assertIn(".lx-links a.lx-share-x:visited", source)
+        self.assertIn(".lx-links a.lx-share-x:focus-visible", source)
+        self.assertIn(".lx-links a.lx-share-x span", source)
+        self.assertIn(".lx-links a.lx-share-x :is(svg, svg *)", source)
+        self.assertIn(".lx-hero a.lx-conference-badge:visited", source)
+        self.assertIn(".lx-hero a.lx-conference-badge span", source)
+        mobile_rules = source.split("@media (max-width: 720px)", 1)[1].split(
+            "@media (prefers-reduced-motion: reduce)", 1
+        )[0]
+        reduced_motion_rules = source.split(
+            "@media (prefers-reduced-motion: reduce)", 1
+        )[1].split("@media (forced-colors: active)", 1)[0]
+        self.assertIn(".lx-hero a.lx-conference-badge:any-link {", mobile_rules)
+        self.assertIn("white-space: normal;", mobile_rules)
+        self.assertIn(
+            ".lx-hero a.lx-conference-badge:any-link,",
+            reduced_motion_rules,
+        )
+        self.assertIn(
+            ".lx-hero a.lx-conference-badge:hover { transform: none; }",
+            reduced_motion_rules,
+        )
+        self.assertIn(
+            ".lx-theme-switch button.lx-theme-btn :is(span, svg, svg *)",
+            source,
+        )
         self.assertIn("color: inherit !important", source)
-        self.assertIn("outline: 2px solid", source)
+        for focus_rule in (
+            ".lx-links a:focus-visible {",
+            ".lx-links a.lx-share-x:focus-visible {",
+            ".lx-hero a.lx-conference-badge:focus-visible {",
+            ".lx-theme-switch button.lx-theme-btn:focus-visible {",
+        ):
+            with self.subTest(focus_rule=focus_rule):
+                block = source.split(focus_rule, 1)[1].split("}", 1)[0]
+                self.assertIn("outline: 2px solid var(--lx-focus-ring);", block)
 
     def test_conference_shell_supports_theme_navigation_qr_and_x_share(self):
         source = Path(__file__).with_name("app.py").read_text()
 
-        self.assertIn(":root {\n  color-scheme: dark;", source)
-        self.assertNotIn(":root {\n  color-scheme: light;", source)
+        self.assertIn(':root,\nhtml[data-theme="light"] {\n  color-scheme: light;', source)
+        self.assertIn('html[data-theme="dark"] {\n  color-scheme: dark;', source)
         self.assertNotIn("body:has(.dark)", source)
-        self.assertIn("background: #0b1020", source)
+        self.assertIn("--lx-page-bg: #f4f7fc;", source)
+        self.assertIn("--lx-page-bg: #0b1020;", source)
+        self.assertIn("background: var(--lx-page-bg);", source)
+        self.assertIn(".lx-theme-switch", source)
+        self.assertIn(
+            '<a class="lx-conference-badge" '
+            'href="https://research.google/conferences-and-events/google-at-neurips-2026-sydney/" '
+            'target="_blank" rel="noopener noreferrer"',
+            source,
+        )
+        self.assertIn("NeurIPS 2026 · Google Booth #108", source)
         self.assertIn(".lx-hero h1 span", source)
         self.assertIn(
             "Turn unstructured text into source-grounded structured data.",
@@ -241,9 +291,26 @@ class AppUiContractTest(unittest.TestCase):
             hashlib.sha256(qr_bytes).hexdigest(),
             "d87846eee558ffe37327dfeba2088ae32b136b4f3bd1190950766141ec24041b",
         )
-        self.assertIn('class="lx-share-x"', source)
-        self.assertIn("https://x.com/intent/post?text=", source)
-        self.assertIn("Share on X", source)
+        share_match = re.search(
+            r'<a class="lx-share-x" href="([^"]+)"[^>]*aria-label="([^"]+)"[^>]*>.*?<span>Share at NeurIPS</span>',
+            source,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(share_match)
+        share_href, share_aria = share_match.group(1), share_match.group(2)
+        self.assertTrue(share_aria.startswith("Share at NeurIPS"))
+        parsed_share = urlparse(share_href)
+        self.assertEqual((parsed_share.scheme, parsed_share.netloc, parsed_share.path), ("https", "x.com", "/intent/post"))
+        share_text = parse_qs(parsed_share.query)["text"][0]
+        self.assertLessEqual(len(share_text), 280)
+        self.assertEqual(
+            share_text,
+            "Trying #LangExtract live at @GoogleResearch Booth #108 "
+            "(#NeurIPS2026 Sydney): open-source Python library for LLM "
+            "extraction with exact source grounding by @AkshayGoelMD\n\n"
+            "Demo: https://google-langextract.hf.space\n"
+            "GitHub: https://github.com/google/langextract",
+        )
         self.assertNotIn("navigator.share", source)
         self.assertNotIn("navigator.clipboard.writeText", source)
 
@@ -252,17 +319,136 @@ class AppUiContractTest(unittest.TestCase):
         self.assertIn("focusWithinReader", source)
         self.assertIn('event.target.closest(".lx-act-nav a")', source)
 
-    def test_conference_shell_forces_one_dark_theme_before_first_paint(self):
+    def test_conference_shell_initializes_dual_theme_before_first_paint(self):
         source = Path(__file__).with_name("app.py").read_text()
 
-        self.assertIn('node.classList.add("dark")', source)
-        self.assertIn("watchDark(document.documentElement)", source)
-        self.assertIn("watchDark(document.body)", source)
+        self.assertIn('<meta name="color-scheme" content="light dark">', source)
+        self.assertIn('<meta name="theme-color" content="#f4f7fc">', source)
+        self.assertIn('desiredTheme === "dark" ? "#0b1020" : "#f4f7fc"', source)
+        self.assertIn('html[data-theme="light"] body {\n  background: #f4f7fc;', source)
+        self.assertIn('html[data-theme="dark"] body {\n  background: #0b1020;', source)
+        self.assertIn("langextract-theme-v1", source)
+        self.assertIn('readParam("__theme")', source)
+        self.assertIn('readParam("theme")', source)
+        self.assertIn("window.history.replaceState", source)
+        self.assertIn("(prefers-color-scheme: dark)", source)
+        self.assertIn("root.dataset.theme = desiredTheme", source)
+        self.assertIn("root.dataset.cmMismatch = String(desiredTheme !== gradioTheme)", source)
+        self.assertIn('node.classList.toggle("dark", wantDark)', source)
+        self.assertIn("watchThemeClass(document.documentElement)", source)
+        self.assertIn("watchThemeClass(document.body)", source)
         self.assertIn('attributeFilter: ["class"]', source)
-        self.assertIn(":root {\n  color-scheme: dark;", source)
-        self.assertIn("html,\nbody {\n  color-scheme: dark;", source)
-        self.assertIn('<meta name="theme-color" content="#0b1020">', source)
+        self.assertIn('body_background_fill="#f4f7fc"', source)
+        self.assertIn('body_background_fill_dark="#0b1020"', source)
+        self.assertIn('block_label_text_color="#141e30"', source)
+        self.assertIn('block_label_text_color_dark="#eef3ff"', source)
+        self.assertIn('checkbox_border_color="#64748b"', source)
+        self.assertIn('button_primary_background_fill_hover_dark="#1d4ed8"', source)
+        self.assertIn('data-theme-choice="light" aria-label="Light theme"', source)
+        self.assertIn('data-theme-choice="dark" aria-label="Dark theme"', source)
+        self.assertIn('"aria-pressed",\n        String(button.dataset.themeChoice === desiredTheme)', source)
+        self.assertIn('.lx-theme-switch button.lx-theme-btn[aria-pressed="true"]', source)
         self.assertNotIn("\n.dark ", source)
+
+    def test_theme_token_blocks_stay_in_sync_across_app_and_concept_iframe(self):
+        def parse_tokens(block: str, prefix: str = "--") -> dict[str, str]:
+            stripped = re.sub(r"/\*.*?\*/", "", block, flags=re.DOTALL)
+            return {
+                name: value.strip()
+                for name, value in re.findall(
+                    rf"({re.escape(prefix)}[a-z0-9-]+)\s*:\s*([^;]+);",
+                    stripped,
+                )
+            }
+
+        app_source = Path(__file__).with_name("app.py").read_text()
+        css = app_source.split('_CSS = """', 1)[1].split('"""\n\n_THEME', 1)[0]
+        light_block = css.split(':root,\nhtml[data-theme="light"] {', 1)[1].split("}", 1)[0]
+        media_dark_block = css.split(':root:not([data-theme="light"]) {', 1)[1].split("}", 1)[0]
+        explicit_dark_block = css.split('\nhtml[data-theme="dark"] {', 1)[1].split("}", 1)[0]
+
+        light_tokens = parse_tokens(light_block, "--lx-")
+        media_dark_tokens = parse_tokens(media_dark_block, "--lx-")
+        explicit_dark_tokens = parse_tokens(explicit_dark_block, "--lx-")
+
+        self.assertEqual(media_dark_tokens, explicit_dark_tokens)
+        self.assertEqual(set(light_tokens), set(explicit_dark_tokens))
+        self.assertEqual(light_tokens["--lx-page-bg"], "#f4f7fc")
+        self.assertEqual(explicit_dark_tokens["--lx-page-bg"], "#0b1020")
+
+        concept = (
+            Path(__file__).with_name("assets") / "langextract-concept.html"
+        ).read_text()
+        c_root = concept.split("  :root {", 1)[1].split("  }", 1)[0]
+        c_media_dark = concept.split(':root:not([data-theme="light"]) {', 1)[1].split("}", 1)[0]
+        c_light = concept.split(':root[data-theme="light"] {', 1)[1].split("}", 1)[0]
+        c_dark = concept.split(':root[data-theme="dark"] {', 1)[1].split("}", 1)[0]
+
+        c_root_tokens = parse_tokens(c_root)
+        c_media_dark_tokens = parse_tokens(c_media_dark)
+        c_light_tokens = parse_tokens(c_light)
+        c_dark_tokens = parse_tokens(c_dark)
+
+        self.assertEqual(c_media_dark_tokens, c_dark_tokens)
+        self.assertEqual(set(c_light_tokens), set(c_dark_tokens))
+        for key, value in c_light_tokens.items():
+            with self.subTest(concept_token=key):
+                self.assertEqual(c_root_tokens.get(key), value)
+
+    def test_hero_interactive_controls_satisfy_wcag_label_in_name(self):
+        class HeroControlParser(HTMLParser):
+            def __init__(self) -> None:
+                super().__init__()
+                self.controls: list[tuple[str, str, str]] = []
+                self._active_tag: str | None = None
+                self._active_aria: str | None = None
+                self._hidden_stack: list[bool] = []
+                self._text_parts: list[str] = []
+
+            def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+                attr_map = dict(attrs)
+                if self._active_tag is None and tag in ("a", "button") and "aria-label" in attr_map:
+                    self._active_tag = tag
+                    self._active_aria = attr_map["aria-label"] or ""
+                    self._hidden_stack = []
+                    self._text_parts = []
+                elif self._active_tag is not None:
+                    self._hidden_stack.append(attr_map.get("aria-hidden") == "true")
+
+            def handle_endtag(self, tag: str) -> None:
+                if self._active_tag is None:
+                    return
+                if not self._hidden_stack and tag == self._active_tag:
+                    visible = " ".join("".join(self._text_parts).split())
+                    self.controls.append((self._active_tag, visible, self._active_aria or ""))
+                    self._active_tag = None
+                    self._active_aria = None
+                elif self._hidden_stack:
+                    self._hidden_stack.pop()
+
+            def handle_data(self, data: str) -> None:
+                if self._active_tag is not None and not any(self._hidden_stack):
+                    self._text_parts.append(data)
+
+        source = Path(__file__).with_name("app.py").read_text()
+        hero_match = re.search(r'<section class="lx-hero">.*?</section>', source, re.DOTALL)
+        self.assertIsNotNone(hero_match)
+        parser = HeroControlParser()
+        parser.feed(hero_match.group())
+        self.assertGreaterEqual(len(parser.controls), 5)
+        for tag, visible, aria_label in parser.controls:
+            with self.subTest(tag=tag, visible=visible):
+                self.assertTrue(visible)
+                self.assertIn(visible.casefold(), aria_label.casefold())
+
+    def test_codemirror_theming_preserves_selection_cursor_and_active_line_visibility(self):
+        source = Path(__file__).with_name("app.py").read_text()
+
+        self.assertIn("background-color: var(--lx-bar-fill) !important;", source)
+        self.assertIn("background-color: var(--lx-cm-selection) !important;", source)
+        self.assertIn("border-left-color: var(--lx-ink) !important;", source)
+        self.assertIn(".cm-editor .cm-content,\n.cm-editor .cm-line {", source)
+        self.assertIn("@media (forced-colors: active)", source)
 
     def test_overview_embeds_the_looping_concept_animation_below_the_hero(self):
         root = Path(__file__).parent
@@ -285,7 +471,7 @@ class AppUiContractTest(unittest.TestCase):
         supporting_copy_position = source.index(
             "Turn unstructured text into source-grounded structured data."
         )
-        buttons_position = source.index("Share on X")
+        buttons_position = source.index("Share at NeurIPS")
         overview_position = source.index('class="lx-concept-overview"')
         frame_position = source.index('class="lx-concept-frame"')
         self.assertLess(title_position, supporting_copy_position)
@@ -322,8 +508,12 @@ class AppUiContractTest(unittest.TestCase):
         self.assertIn("flex: 0 0 auto", source)
         self.assertIn(".lx-chunk-bars", source)
         self.assertIn(".lx-bar-row", source)
-        self.assertIn("background: rgba(11, 87, 208, .04);", source)
-        self.assertIn("background: rgba(109, 74, 255, .06);", source)
+        self.assertIn("background: var(--lx-bar-fill);", source)
+        self.assertIn("background: var(--lx-bar-fill-selected);", source)
+        self.assertIn("--lx-bar-fill: rgba(11, 87, 208, .09);", source)
+        self.assertIn("--lx-bar-fill-selected: rgba(91, 55, 230, .13);", source)
+        self.assertIn("--lx-bar-fill: rgba(138, 180, 248, .12);", source)
+        self.assertIn("--lx-bar-fill-selected: rgba(181, 164, 255, .16);", source)
         self.assertIn(".lx-chunk-summary-wrap { display: none; }", source)
         self.assertIn(".lx-pipeline-connector { display: none; }", source)
         self.assertIn("min-width: 52px;", source)
