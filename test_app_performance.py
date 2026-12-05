@@ -201,6 +201,19 @@ class AppPerformanceTest(unittest.TestCase):
         self.assertIn("span.lx-grounding.lx-grounded {", app._CSS)
         self.assertIn("span.lx-grounding.lx-ungrounded {", app._CSS)
         self.assertIn(".lx-hero .lx-eyebrow-group p.lx-eyebrow {", app._CSS)
+        self.assertIn(".lx-pillars button.lx-pillar {", app._CSS)
+        self.assertIn(
+            ".lx-pillars button.lx-pillar span.lx-pillar-cta span {",
+            app._CSS,
+        )
+        self.assertIn(
+            ".lx-concept-overview .lx-concept-head code.lx-install-cmd {",
+            app._CSS,
+        )
+        self.assertIn(
+            ".lx-concept-overview .lx-summary-strip p.lx-summary-lead {",
+            app._CSS,
+        )
 
     def test_css_avoids_gradio_cssom_shorthand_var_longhand_conflicts(self):
         # Gradio's CSSOM re-serializer empties a shorthand containing var(...)
@@ -439,6 +452,14 @@ class AppPerformanceTest(unittest.TestCase):
             Path(app.__file__).with_name("assets") / "langextract-concept.html"
         ).read_text()
         self.assertIn('id="ctrl-toggle"', concept)
+        self.assertIn('id="ctrl-prev"', concept)
+        self.assertIn('id="ctrl-next"', concept)
+        self.assertIn('class="step-nav"', concept)
+        self.assertIn('data-pair="med"', concept)
+        self.assertIn("stageEl.dataset.focusPair", concept)
+        self.assertIn("--panel:", concept)
+        self.assertIn("--step-active-bg:", concept)
+        self.assertIn("--tok-ring-blue:", concept)
         self.assertIn(".ctrl-toggle[hidden]", concept)
         self.assertIn(".rail:has(:focus-visible)", concept)
         self.assertIn('class="seg seg-btn g1"', concept)
@@ -453,6 +474,78 @@ class AppPerformanceTest(unittest.TestCase):
         self.assertIn("attributeFilter: ['class', 'data-theme']", concept)
         self.assertNotIn("parent.document.querySelector('.dark')", concept)
         self.assertNotIn("subtree: true", concept)
+
+    def test_concept_animation_char_offsets_match_rendered_source_text(self):
+        concept = (
+            Path(app.__file__).with_name("assets") / "langextract-concept.html"
+        ).read_text()
+
+        def plain_text(fragment: str) -> str:
+            lines = re.split(r"<br\s*/?>", fragment)
+            return "\n".join(re.sub(r"<[^>]+>", "", line).strip() for line in lines)
+
+        desktop_doc = re.search(
+            r'<div class="txt">(.*?)</div>', concept, re.DOTALL
+        )
+        self.assertIsNotNone(desktop_doc)
+        desktop_plain = plain_text(desktop_doc.group(1))
+        for entity_id, expected_text in (
+            ("ent-med", "lisinopril"),
+            ("ent-cond", "hypertension"),
+            ("ent-symp", "mild dizziness"),
+        ):
+            card_match = re.search(
+                rf'id="{entity_id}".*?chars (\d+)–(\d+)', concept, re.DOTALL
+            )
+            self.assertIsNotNone(card_match)
+            start, end = int(card_match.group(1)), int(card_match.group(2))
+            self.assertEqual(desktop_plain[start:end], expected_text)
+
+        mobile_doc = re.search(
+            r'<div class="mobile-source">(.*?)</div>\s*<div class="mobile-spans">chars ([^<]+)</div>',
+            concept,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(mobile_doc)
+        mobile_plain = plain_text(mobile_doc.group(1))
+        mobile_spans = [
+            (int(start), int(end))
+            for start, end in re.findall(r"(\d+)–(\d+)", mobile_doc.group(2))
+        ]
+        self.assertEqual(
+            [mobile_plain[start:end] for start, end in mobile_spans],
+            ["lisinopril", "hypertension", "mild dizziness"],
+        )
+
+    def test_overview_summary_strip_and_jump_pillars_preserve_contracts(self):
+        source = Path(app.__file__).read_text()
+
+        self.assertIn('class="lx-summary-strip" role="region"', source)
+        self.assertIn('class="lx-install-cmd"', source)
+        self.assertIn('data-jump-tab="examples"', source)
+        self.assertIn('data-jump-tab="context-size"', source)
+        self.assertIn('data-jump-tab="multi-pass"', source)
+        self.assertIn("selectElementText", source)
+        self.assertIn('button.lx-pillar[data-jump-tab]', source)
+        self.assertNotIn("navigator.clipboard.writeText", source)
+
+        jump_map_block = source.split("const jumpTabLabels = {", 1)[1].split(
+            "};", 1
+        )[0]
+        jump_targets = dict(
+            re.findall(r'["\']?([a-z-]+)["\']?\s*:\s*"([^"]+)"', jump_map_block)
+        )
+        tab_labels_by_id = {
+            component["props"].get("id"): component["props"].get("label")
+            for component in self.config["components"]
+            if component.get("type") == "tabitem"
+        }
+        self.assertEqual(
+            set(jump_targets), {"examples", "context-size", "multi-pass"}
+        )
+        for tab_id, label in jump_targets.items():
+            with self.subTest(tab_id=tab_id):
+                self.assertEqual(tab_labels_by_id.get(tab_id), label)
 
     def test_playground_table_configures_wider_type_column_widths(self):
         source = Path(app.__file__).read_text()

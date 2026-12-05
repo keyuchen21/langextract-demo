@@ -247,6 +247,8 @@ class AppUiContractTest(unittest.TestCase):
             ".lx-links a.lx-share-x:focus-visible {",
             ".lx-hero a.lx-conference-badge:focus-visible {",
             ".lx-theme-switch button.lx-theme-btn:focus-visible {",
+            ".lx-concept-overview .lx-concept-head code.lx-install-cmd:focus-visible {",
+            ".lx-pillars button.lx-pillar:focus-visible {",
         ):
             with self.subTest(focus_rule=focus_rule):
                 block = source.split(focus_rule, 1)[1].split("}", 1)[0]

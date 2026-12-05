@@ -18,10 +18,11 @@
   :root {
     --doc:    #EDF1F7;
     --doc-border: #9AA7B8;
-    --panel:  #3C4043;
+    --panel:  #252b36;
+    --panel-muted: #B8C1CE;
     --stroke: #5F6368;
     --accent: #4285f4;
-    --dim:    #8A9096;  /* pre-grounding grey, legible on --panel */
+    --dim:    #A3AEBE;
     --blue:   #D2E3FC;  --blue-i:   #AECBFA;
     --yellow: #FEF0C3;  --yellow-i: #FDE293;
     --red:    #F9DEDC;  --red-i:    #F6AEA9;
@@ -38,6 +39,12 @@
     --lnk-blue: #1a73e8;
     --lnk-yellow: #b45309;
     --lnk-red: #d93025;
+    --tok-ring-blue: #124da0;
+    --tok-ring-yellow: #9a3412;
+    --tok-ring-red: #991b1b;
+    --step-active-bg: #e8f0fe;
+    --step-active-border: #93c5fd;
+    --step-active-ink: #0b57d0;
 
     /* Rotate the loop's cut point so frame 0 lands on the finished wordmark
        instead of raw monospace 21.6s in. Every timeline animation shares the
@@ -51,6 +58,7 @@
       /* Kept well clear of --panel: the light-document vs dark-panel contrast
          is the logo's own metaphor and collapses if these greys converge. */
       --muted: #9AA0A6; --hair: #303b50; --doc: #CDD0D4; --doc-border: transparent;
+      --panel: #232a38; --panel-muted: #B8C1CE; --dim: #A3AEBE;
       --model-ink: #ffffff;
       --model-bg: rgba(66, 133, 244, .16);
       --model-border: rgba(66, 133, 244, .65);
@@ -60,11 +68,18 @@
       --lnk-blue: var(--blue-i);
       --lnk-yellow: var(--yellow-i);
       --lnk-red: var(--red-i);
+      --tok-ring-blue: #124da0;
+      --tok-ring-yellow: #9a3412;
+      --tok-ring-red: #991b1b;
+      --step-active-bg: rgba(66, 133, 244, .22);
+      --step-active-border: rgba(138, 180, 248, .55);
+      --step-active-ink: #dbeafe;
     }
   }
   :root[data-theme="light"] {
     --bg: #ffffff; --card: #ffffff; --ink: #202124;
     --muted: #5F6368; --hair: #E2E8F0; --doc: #EDF1F7; --doc-border: #9AA7B8;
+    --panel: #252b36; --panel-muted: #B8C1CE; --dim: #A3AEBE;
     --model-ink: #0b57d0;
     --model-bg: rgba(11, 87, 208, .10);
     --model-border: rgba(11, 87, 208, .42);
@@ -74,10 +89,17 @@
     --lnk-blue: #1a73e8;
     --lnk-yellow: #b45309;
     --lnk-red: #d93025;
+    --tok-ring-blue: #124da0;
+    --tok-ring-yellow: #9a3412;
+    --tok-ring-red: #991b1b;
+    --step-active-bg: #e8f0fe;
+    --step-active-border: #93c5fd;
+    --step-active-ink: #0b57d0;
   }
   :root[data-theme="dark"] {
     --bg: #151c2b; --card: #1b2435; --ink: #E8EAED;
     --muted: #9AA0A6; --hair: #303b50; --doc: #CDD0D4; --doc-border: transparent;
+    --panel: #232a38; --panel-muted: #B8C1CE; --dim: #A3AEBE;
     --model-ink: #ffffff;
     --model-bg: rgba(66, 133, 244, .16);
     --model-border: rgba(66, 133, 244, .65);
@@ -87,6 +109,12 @@
     --lnk-blue: var(--blue-i);
     --lnk-yellow: var(--yellow-i);
     --lnk-red: var(--red-i);
+    --tok-ring-blue: #124da0;
+    --tok-ring-yellow: #9a3412;
+    --tok-ring-red: #991b1b;
+    --step-active-bg: rgba(66, 133, 244, .22);
+    --step-active-border: rgba(138, 180, 248, .55);
+    --step-active-ink: #dbeafe;
   }
 
   * { box-sizing: border-box; }
@@ -122,7 +150,7 @@
       display: block;
       width: 100%;
       height: 100%;
-      padding: 12px;
+      padding: 18px 12px 12px;
     }
     .mobile-rail {
       position: relative;
@@ -130,7 +158,7 @@
       display: flex;
       gap: 4px;
       width: 150px;
-      margin: 0 auto 9px;
+      margin: 0 0 8px;
     }
     .mobile-rail button {
       position: relative;
@@ -158,7 +186,7 @@
     .mobile-rail .mg6::after { animation-name: f6 }
     .mobile-scene {
       position: absolute;
-      inset: 27px 12px 12px;
+      inset: 42px 12px 10px;
       display: grid;
       align-content: center;
       opacity: 0;
@@ -279,18 +307,29 @@
       border-left-color: var(--lnk-blue);
     }
     .mobile-source {
-      padding: 12px 14px;
+      padding: 11px 13px;
+      border: 1px solid var(--doc-border);
       border-radius: 13px;
       color: var(--doc-ink);
       background: var(--doc);
       font-family: ui-monospace, monospace;
-      font-size: 12px;
+      font-size: 11.5px;
       line-height: 1.65;
     }
     .mobile-source mark {
+      padding: 1px 3px;
       border-radius: 3px;
       color: inherit;
       background: var(--blue-i);
+    }
+    .mobile-source mark.m-yellow { background: var(--yellow-i); }
+    .mobile-source mark.m-red { background: var(--red-i); }
+    .mobile-spans {
+      margin-top: 6px;
+      color: var(--muted);
+      font-family: ui-monospace, monospace;
+      font-size: 10.5px;
+      text-align: center;
     }
     .mobile-logo {
       text-align: center;
@@ -314,14 +353,28 @@
   }
 
   /* ---- playback controls ------------------------------------------------- */
-  .ctrl-toggle {
+  .ctrl-bar {
     position: absolute;
-    top: 8px;
+    top: 6px;
     right: 10px;
     z-index: 10;
     display: inline-flex;
     align-items: center;
+    gap: 4px;
+  }
+  .ctrl-bar[hidden],
+  .ctrl-toggle[hidden],
+  .step-nav[hidden] {
+    display: none;
+  }
+  .ctrl-btn,
+  .ctrl-toggle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     gap: 5px;
+    min-height: 24px;
     padding: 4px 9px;
     border: 1px solid var(--hair);
     border-radius: 999px;
@@ -332,20 +385,77 @@
     opacity: .92;
     transition: opacity .15s ease, color .15s ease, border-color .15s ease;
   }
-  .ctrl-toggle[hidden] {
-    display: none;
+  .ctrl-btn {
+    min-width: 24px;
+    padding: 4px 7px;
+    font-size: 13px;
   }
+  .ctrl-btn::before,
+  .ctrl-toggle::before {
+    content: '';
+    position: absolute;
+    inset: -10px -2px;
+  }
+  .ctrl-btn:hover,
   .ctrl-toggle:hover {
     opacity: 1;
     color: var(--ink);
     border-color: var(--accent);
   }
+  .ctrl-btn:focus-visible,
   .ctrl-toggle:focus-visible {
     opacity: 1;
     color: var(--ink);
     border-color: var(--accent);
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+  .step-nav {
+    position: absolute;
+    left: 50%;
+    bottom: 8px;
+    transform: translateX(-50%);
+    z-index: 7;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .step-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 26px;
+    padding: 4px 10px;
+    border: 1px solid var(--hair);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--muted);
+    font: 600 11px/1 "Google Sans", Roboto, -apple-system, "Segoe UI", sans-serif;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+  }
+  .step-pill:hover {
+    color: var(--ink);
+    border-color: var(--accent);
+  }
+  .step-pill:focus-visible {
+    color: var(--ink);
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .step-pill.is-active {
+    background: var(--step-active-bg);
+    border-color: var(--step-active-border);
+    color: var(--step-active-ink);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ctrl-btn,
+    .ctrl-toggle,
+    .step-pill {
+      transition: none;
+    }
   }
   button.seg-btn {
     position: relative;
@@ -389,7 +499,7 @@
   /* Explicit per-segment keyframes rather than animation-delay: a delay only
      offsets the FIRST iteration, so a looping rail built on delays desyncs. */
   .rail {
-    position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
     z-index: 6;
     display: flex; gap: 6px; animation: railOut 25s var(--phase) infinite;
   }
@@ -415,7 +525,7 @@
   @keyframes f5 { 0%,52%{transform:scaleX(0)} 62.40%,100%{transform:scaleX(1)} }
 
   /* ---- step caption ------------------------------------------------------ */
-  .caption { position: absolute; top: 26px; left: 0; width: 100%; text-align: center; pointer-events: none; }
+  .caption { position: absolute; top: 20px; left: 0; width: 100%; text-align: center; pointer-events: none; }
   .step {
     position: absolute; left: 0; width: 100%; font-size: 14px;
     opacity: 0; animation: 25s var(--phase) infinite;
@@ -432,7 +542,7 @@
 
   /* ---- source document --------------------------------------------------- */
   .doc {
-    position: absolute; left: 32px; top: 68px; width: 392px; height: 228px;
+    position: absolute; left: 32px; top: 56px; width: 392px; height: 228px;
     background: var(--doc); border: 1px solid var(--doc-border);
     border-radius: 18px; padding: 15px 18px;
     opacity: 0; overflow: hidden; animation: docIn 25s var(--phase) infinite;
@@ -470,7 +580,7 @@
      is constant and only its label and contents change, so the document is the
      input and the panel is the library doing successive work on it. */
   .panel {
-    position: absolute; left: 456px; top: 68px; width: 392px; height: 228px;
+    position: absolute; left: 456px; top: 56px; width: 392px; height: 228px;
     background: var(--panel); border-radius: 18px; padding: 15px 16px;
     border: 1px solid rgba(255,255,255,.07);
     box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 12px 30px rgba(0,0,0,.18);
@@ -485,7 +595,7 @@
     89.76%,100%{opacity:0;left:456px;width:392px;transform:translateY(-6px)}
   }
   .heads { position: relative; height: 13px; }
-  .heads .lbl { position: absolute; top: 0; left: 0; color: #9AA0A6; opacity: 0; animation: 25s var(--phase) infinite; }
+  .heads .lbl { position: absolute; top: 0; left: 0; color: var(--panel-muted); opacity: 0; animation: 25s var(--phase) infinite; }
   .heads .h-prompt { animation-name: swPrompt }
   .heads .h-chunks { animation-name: swChunks }
   .heads .h-llm    { animation-name: swLlm }
@@ -496,23 +606,24 @@
   @keyframes swExt { 0%,52%{opacity:0} 53.28%,84.48%{opacity:1} 88.32%,100%{opacity:0} }
 
   .body { position: relative; margin-top: 11px; height: 172px; }
-  .pane { position: absolute; inset: 0; opacity: 0; animation: 25s var(--phase) infinite; }
+  .pane { position: absolute; inset: 0; opacity: 0; pointer-events: none; animation: 25s var(--phase) infinite; }
+  #stage[data-beat="6"] .p-ext { pointer-events: auto; }
   .p-prompt { animation-name: swPrompt } .p-chunks { animation-name: swChunks }
   .p-llm    { animation-name: swLlm }    .p-ext    { animation-name: swExt }
 
   .sub {
     font-size: 9px; letter-spacing: .11em; text-transform: uppercase;
-    color: var(--accent); font-weight: 600; margin-bottom: 5px;
+    color: var(--blue-i); font-weight: 600; margin-bottom: 5px;
   }
   .sub-2 { margin-top: 15px; }
-  .sub i { color: #9AA0A6; font-style: normal; font-weight: 400; letter-spacing: .02em; text-transform: none; }
+  .sub i { color: var(--panel-muted); font-style: normal; font-weight: 400; letter-spacing: .02em; text-transform: none; }
   .ex {
     font-family: ui-monospace, monospace; font-size: 11.5px; line-height: 19px;
-    color: #9AA0A6; white-space: nowrap;
+    color: var(--panel-muted); white-space: nowrap;
   }
   .ex em { color: #fff; font-style: normal }
   .ex .ar { color: var(--blue-i) }
-  .ex.dots { color: #9AA0A6; letter-spacing: .2em; padding-left: 2px; font-size: 13px; line-height: 17px }
+  .ex.dots { color: var(--panel-muted); letter-spacing: .2em; padding-left: 2px; font-size: 13px; line-height: 17px }
   .prompt-r { font-family: ui-monospace, monospace; font-size: 12.5px; line-height: 20px; color: #C4C7C5; }
   .prompt-r em { color: #fff; font-style: normal; }
   .prompt-r .kw { color: var(--blue-i); }
@@ -595,7 +706,7 @@
   @keyframes kg3 { 0%,66.72%{color:var(--dim)} 67.49%,100%{color:var(--c)} }
 
   .ent-t { font-family: ui-monospace, monospace; font-size: 13.5px; color: #fff; font-weight: 500; margin-top: 1px }
-  .ent-a { font-family: ui-monospace, monospace; font-size: 10.5px; color: #9AA0A6; margin-top: 1px }
+  .ent-a { font-family: ui-monospace, monospace; font-size: 10.5px; color: var(--panel-muted); margin-top: 1px }
   /* The literal char_interval the API returns : numbers are what "exact span"
      needs in front of an academic audience. */
   .span { font-family: ui-monospace, monospace; font-size: 10.5px; color: var(--c); opacity: 0; animation: 25s var(--phase) infinite; }
@@ -638,18 +749,67 @@
   @keyframes wordIn { 0%,88%{color:var(--ink)} 93%,100%{color:var(--wc)} }
 
   .logo-s { font-size: 16px; color: var(--ink); opacity: .78 }
+
+  #stage[data-beat="6"] [data-pair] {
+    cursor: pointer;
+  }
+  #stage[data-beat="6"] [data-pair]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  #stage[data-focus-pair] .link {
+    opacity: .22 !important;
+  }
+  #stage[data-focus-pair] .ent {
+    opacity: .42 !important;
+  }
+  #stage[data-focus-pair="med"] #lnk-med,
+  #stage[data-focus-pair="cond"] #lnk-cond,
+  #stage[data-focus-pair="symp"] #lnk-symp {
+    opacity: 1 !important;
+    stroke-width: 3.6;
+  }
+  #stage[data-focus-pair="med"] #ent-med,
+  #stage[data-focus-pair="cond"] #ent-cond,
+  #stage[data-focus-pair="symp"] #ent-symp {
+    opacity: 1 !important;
+    background: rgba(255, 255, 255, .14);
+    box-shadow: 0 0 0 1px var(--c);
+  }
+  #stage[data-focus-pair="med"] #tok-med {
+    outline: 2px solid var(--tok-ring-blue);
+    outline-offset: 2px;
+  }
+  #stage[data-focus-pair="cond"] #tok-cond {
+    outline: 2px solid var(--tok-ring-yellow);
+    outline-offset: 2px;
+  }
+  #stage[data-focus-pair="symp"] #tok-symp {
+    outline: 2px solid var(--tok-ring-red);
+    outline-offset: 2px;
+  }
+  #stage[data-beat="6"] #tok-med:focus-visible,
+  #stage[data-beat="6"] #tok-cond:focus-visible,
+  #stage[data-beat="6"] #tok-symp:focus-visible {
+    outline: 2.5px solid var(--doc-ink);
+    outline-offset: 2px;
+  }
 </style>
 
-<button type="button" class="ctrl-toggle" id="ctrl-toggle" aria-label="Pause overview animation">Pause</button>
+<div class="ctrl-bar" id="ctrl-bar" role="group" aria-label="Animation playback">
+  <button type="button" class="ctrl-btn" id="ctrl-prev" aria-label="Previous step">‹</button>
+  <button type="button" class="ctrl-toggle" id="ctrl-toggle" aria-label="Pause overview animation">Pause</button>
+  <button type="button" class="ctrl-btn" id="ctrl-next" aria-label="Next step">›</button>
+</div>
 
 <div class="mobile-stage" aria-label="How LangExtract works">
   <div class="mobile-rail" role="group" aria-label="Animation steps">
-    <button type="button" class="seg-btn mg1" data-beat="0.6" aria-label="Jump to step 1: Input text"></button>
-    <button type="button" class="seg-btn mg2" data-beat="3.5" aria-label="Jump to step 2: Instruction and examples"></button>
-    <button type="button" class="seg-btn mg3" data-beat="7.4" aria-label="Jump to step 3: Chunk the input"></button>
-    <button type="button" class="seg-btn mg4" data-beat="10.6" aria-label="Jump to step 4: Extract in parallel"></button>
-    <button type="button" class="seg-btn mg5" data-beat="14.2" aria-label="Jump to step 5: Extractions"></button>
-    <button type="button" class="seg-btn mg6" data-beat="19.5" aria-label="Jump to step 6: Source grounding"></button>
+    <button type="button" class="seg-btn mg1" data-step="0" aria-label="Jump to step 1: Input text"></button>
+    <button type="button" class="seg-btn mg2" data-step="1" aria-label="Jump to step 2: Instruction and examples"></button>
+    <button type="button" class="seg-btn mg3" data-step="2" aria-label="Jump to step 3: Chunk the input"></button>
+    <button type="button" class="seg-btn mg4" data-step="3" aria-label="Jump to step 4: Extract in parallel"></button>
+    <button type="button" class="seg-btn mg5" data-step="4" aria-label="Jump to step 5: Extractions"></button>
+    <button type="button" class="seg-btn mg6" data-step="5" aria-label="Jump to step 6: Source grounding"></button>
   </div>
   <div class="mobile-scene m1">
     <div class="mobile-caption"><b>Input text</b> <span>· raw and unprocessed</span></div>
@@ -690,7 +850,8 @@
   </div>
   <div class="mobile-scene m6">
     <div class="mobile-caption"><b>Source grounding</b> <span>· exact spans</span></div>
-    <div class="mobile-source">Patient started on 40mg <mark>lisinopril</mark> daily.<br>Active problem: <mark>hypertension</mark></div>
+    <div class="mobile-source">Patient started on 40mg <mark>lisinopril</mark> daily.<br>Active problem: <mark class="m-yellow">hypertension</mark><br>Symptom: <mark class="m-red">mild dizziness</mark></div>
+    <div class="mobile-spans">chars 24–34 · 58–70 · 80–94</div>
   </div>
   <div class="mobile-scene m7">
     <div class="mobile-logo">
@@ -700,15 +861,15 @@
   </div>
 </div>
 
-<div class="stage" id="stage">
+<div class="stage" id="stage" data-beat="7">
 
   <div class="rail" role="group" aria-label="Animation steps">
-    <button type="button" class="seg seg-btn g1" data-beat="0.6" aria-label="Jump to step 1: Input text"></button>
-    <button type="button" class="seg seg-btn g2" data-beat="3.5" aria-label="Jump to step 2: Instruction and examples"></button>
-    <button type="button" class="seg seg-btn g3" data-beat="7.4" aria-label="Jump to step 3: Chunk the input"></button>
-    <button type="button" class="seg seg-btn g4" data-beat="10.6" aria-label="Jump to step 4: Extract in parallel"></button>
-    <button type="button" class="seg seg-btn g5" data-beat="14.2" aria-label="Jump to step 5: Extractions"></button>
-    <button type="button" class="seg seg-btn g6" data-beat="19.5" aria-label="Jump to step 6: Source grounding"></button>
+    <button type="button" class="seg seg-btn g1" data-step="0" aria-label="Jump to step 1: Input text"></button>
+    <button type="button" class="seg seg-btn g2" data-step="1" aria-label="Jump to step 2: Instruction and examples"></button>
+    <button type="button" class="seg seg-btn g3" data-step="2" aria-label="Jump to step 3: Chunk the input"></button>
+    <button type="button" class="seg seg-btn g4" data-step="3" aria-label="Jump to step 4: Extract in parallel"></button>
+    <button type="button" class="seg seg-btn g5" data-step="4" aria-label="Jump to step 5: Extractions"></button>
+    <button type="button" class="seg seg-btn g6" data-step="5" aria-label="Jump to step 6: Source grounding"></button>
   </div>
 
   <div class="caption">
@@ -717,16 +878,16 @@
     <div class="step s3"><b>Chunk the input</b> <span>· long text splits into overlapping windows</span></div>
     <div class="step s4"><b>Extract in parallel</b> <span>· every chunk carries the same prompt</span></div>
     <div class="step s5"><b>Extractions</b> <span>· merged and aligned</span></div>
-    <div class="step s6"><b>Source grounding</b> <span>· every value maps to its exact span</span></div>
+    <div class="step s6"><b>Source grounding</b> <span>· hover or click any span or card to trace provenance</span></div>
   </div>
 
   <div class="doc">
     <div class="lbl">input text</div>
     <div class="txt">
-      Patient started on 40mg <span class="tok" id="tok-med">lisinopril</span><br>
+      Patient started on 40mg <span class="tok" id="tok-med" data-pair="med">lisinopril</span><br>
       daily. BP 128/82 today.<br>
-      Active problem: <span class="tok" id="tok-cond">hypertension</span><br>
-      Interval symptom: <span class="tok" id="tok-symp">mild dizziness</span><br>
+      Active problem: <span class="tok" id="tok-cond" data-pair="cond">hypertension</span><br>
+      Interval symptom: <span class="tok" id="tok-symp" data-pair="symp">mild dizziness</span><br>
       since Tuesday. Recheck in 4 weeks.
     </div>
     <div class="scan"></div>
@@ -771,17 +932,17 @@
       </div>
 
       <div class="pane p-ext">
-        <div class="ent" id="ent-med">
+        <div class="ent" id="ent-med" data-pair="med">
           <div class="ent-k">medication</div>
           <div class="ent-t">lisinopril</div>
           <div class="ent-a">dosage: 40mg · freq: daily<span class="span"> · chars 24–34</span></div>
         </div>
-        <div class="ent" id="ent-cond">
+        <div class="ent" id="ent-cond" data-pair="cond">
           <div class="ent-k">condition</div>
           <div class="ent-t">hypertension</div>
           <div class="ent-a">status: active<span class="span"> · chars 75–87</span></div>
         </div>
-        <div class="ent" id="ent-symp">
+        <div class="ent" id="ent-symp" data-pair="symp">
           <div class="ent-k">symptom</div>
           <div class="ent-t">mild dizziness</div>
           <div class="ent-a">onset: Tuesday<span class="span"> · chars 106–120</span></div>
@@ -799,6 +960,15 @@
   <div class="logo">
     <div class="logo-w" role="img" aria-label="LangExtract"><span class="cb" aria-hidden="true">L</span><span class="cr" aria-hidden="true">a</span><span class="cy" aria-hidden="true">n</span><span class="cb" aria-hidden="true">g</span><span class="cg" aria-hidden="true">E</span><span class="cr" aria-hidden="true">x</span><span class="cb" aria-hidden="true">t</span><span class="cr" aria-hidden="true">r</span><span class="cy" aria-hidden="true">a</span><span class="cb" aria-hidden="true">c</span><span class="cg" aria-hidden="true">t</span></div>
     <div class="logo-s">Structured extraction, grounded to the source text.</div>
+  </div>
+
+  <div class="step-nav" id="step-nav" role="group" aria-label="Pipeline steps">
+    <button type="button" class="step-pill" data-step="0">1 Input</button>
+    <button type="button" class="step-pill" data-step="1">2 Prompt</button>
+    <button type="button" class="step-pill" data-step="2">3 Chunk</button>
+    <button type="button" class="step-pill" data-step="3">4 Parallel</button>
+    <button type="button" class="step-pill" data-step="4">5 Extract</button>
+    <button type="button" class="step-pill" data-step="5">6 Ground</button>
   </div>
 </div>
 
@@ -826,16 +996,16 @@
 
   function wire() {
     // Measure tokens relative to .doc and entities relative to .panel's resting
-    // beat-6 geometry (left: 456, top: 68) so connectors stay exact regardless
+    // beat-6 geometry (left: 456, top: 56) so connectors stay exact regardless
     // of frame-0 translateY(-6px) or beat-4 full-stage panel expansion.
     const doc = document.querySelector('.doc');
     const panel = document.querySelector('.panel');
     if (!doc || !panel) return;
     const docRect = doc.getBoundingClientRect();
     const docLeft = 32;
-    const docTop = 68;
+    const docTop = 56;
     const panelLeft = 456 + panel.clientLeft;
-    const panelTop = 68 + panel.clientTop;
+    const panelTop = 56 + panel.clientTop;
     for (const [tokId, entId, lnkId] of PAIRS) {
       const tok = document.getElementById(tokId);
       const ent = document.getElementById(entId);
@@ -885,7 +1055,109 @@
     }
   }
 
+  const BEATS = [1.2, 4.2, 8.5, 10.6, 14.6, 19.5];
+  const BEAT_ENDS = [2.6, 6.4, 9.2, 13.0, 15.6, 21.6];
+  const stageEl = document.getElementById('stage');
+  const ctrlBar = document.getElementById('ctrl-bar');
+  const prevBtn = document.getElementById('ctrl-prev');
   const toggleBtn = document.getElementById('ctrl-toggle');
+  const nextBtn = document.getElementById('ctrl-next');
+  const stepNav = document.getElementById('step-nav');
+  const stepPills = [...document.querySelectorAll('.step-pill[data-step]')];
+  const pairEls = [...document.querySelectorAll('[data-pair]')];
+  let activeStep = -1;
+  let pinnedPair = '';
+  let beatTimer = null;
+
+  const setFocusPair = (pair) => {
+    if (!stageEl) return;
+    if (pair && stageEl.dataset.beat === '6') {
+      stageEl.dataset.focusPair = pair;
+    } else {
+      delete stageEl.dataset.focusPair;
+    }
+    for (const el of pairEls) {
+      if (stageEl.dataset.beat === '6') {
+        el.setAttribute('aria-pressed', String(pinnedPair === el.dataset.pair));
+      } else {
+        el.removeAttribute('aria-pressed');
+      }
+    }
+  };
+
+  const applyStepState = (step) => {
+    if (step === activeStep) return;
+    activeStep = step;
+    if (stageEl) {
+      stageEl.dataset.beat = step >= 0 ? String(step + 1) : '7';
+    }
+    for (const pill of stepPills) {
+      const isCurrent = Number(pill.dataset.step) === step;
+      pill.classList.toggle('is-active', isCurrent);
+      if (isCurrent) {
+        pill.setAttribute('aria-current', 'step');
+      } else {
+        pill.removeAttribute('aria-current');
+      }
+    }
+    const isGround = step === 5;
+    if (!isGround) {
+      pinnedPair = '';
+      setFocusPair('');
+    }
+    for (const el of pairEls) {
+      if (isGround) {
+        el.setAttribute('tabindex', '0');
+        el.setAttribute('role', 'button');
+        el.setAttribute('aria-pressed', String(pinnedPair === el.dataset.pair));
+      } else {
+        el.removeAttribute('tabindex');
+        el.removeAttribute('role');
+        el.removeAttribute('aria-pressed');
+      }
+    }
+  };
+
+  const readTimelineSeconds = () => {
+    for (const anim of document.getAnimations()) {
+      try {
+        const timing = anim.effect && anim.effect.getTiming();
+        if (!timing || timing.duration !== 25000) continue;
+        const delay = Number(timing.delay) || 0;
+        const current = Number(anim.currentTime) || 0;
+        return (((current - delay) % 25000) + 25000) % 25000 / 1000;
+      } catch (_) {}
+    }
+    return 23.3;
+  };
+
+  const stepForSeconds = (sec) => {
+    for (let i = 0; i < BEAT_ENDS.length; i += 1) {
+      if (sec < BEAT_ENDS[i]) return i;
+    }
+    return -1;
+  };
+
+  const syncBeatFromTimeline = () => {
+    applyStepState(stepForSeconds(readTimelineSeconds()));
+  };
+
+  const stopBeatTracker = () => {
+    if (beatTimer !== null) {
+      clearInterval(beatTimer);
+      beatTimer = null;
+    }
+  };
+
+  const startBeatTracker = () => {
+    if (beatTimer !== null || document.hidden) return;
+    if (document.documentElement.dataset.paused === 'true') return;
+    beatTimer = setInterval(syncBeatFromTimeline, 180);
+  };
+
+  const at = new URLSearchParams(location.search).get('t');
+  const isFrozen = at !== null;
+
   const setPaused = (paused) => {
     document.documentElement.dataset.paused = paused ? 'true' : 'false';
     if (toggleBtn) {
@@ -895,7 +1167,15 @@
         paused ? 'Play overview animation' : 'Pause overview animation'
       );
     }
+    if (paused) {
+      syncBeatFromTimeline();
+      stopBeatTracker();
+    } else if (!isFrozen) {
+      syncBeatFromTimeline();
+      startBeatTracker();
+    }
   };
+
   const seekTo = (seconds) => {
     const targetMs = seconds * 1000;
     for (const anim of document.getAnimations()) {
@@ -906,17 +1186,115 @@
         anim.currentTime = ((targetMs + delay) % 25000 + 25000) % 25000;
       } catch (_) {}
     }
+    applyStepState(stepForSeconds(seconds));
   };
+
+  const jumpToStep = (stepIndex, focusPill = false) => {
+    const normalized = ((stepIndex % BEATS.length) + BEATS.length) % BEATS.length;
+    seekTo(BEATS[normalized]);
+    setPaused(true);
+    if (focusPill && stepPills[normalized]) {
+      stepPills[normalized].focus();
+    }
+  };
+
+  const stepDelta = (delta, focusPill = false) => {
+    if (activeStep < 0) {
+      jumpToStep(delta > 0 ? 0 : BEATS.length - 1, focusPill);
+    } else {
+      jumpToStep(activeStep + delta, focusPill);
+    }
+  };
+
   if (toggleBtn) {
     toggleBtn.addEventListener('click', () => {
       setPaused(document.documentElement.dataset.paused !== 'true');
     });
   }
-  for (const segBtn of document.querySelectorAll('.seg-btn[data-beat]')) {
+  if (prevBtn) {
+    prevBtn.addEventListener('click', () => stepDelta(-1));
+  }
+  if (nextBtn) {
+    nextBtn.addEventListener('click', () => stepDelta(1));
+  }
+  for (const segBtn of document.querySelectorAll('.seg-btn[data-step], .step-pill[data-step]')) {
     segBtn.addEventListener('click', () => {
-      seekTo(parseFloat(segBtn.dataset.beat));
+      jumpToStep(Number(segBtn.dataset.step));
     });
   }
+
+  for (const el of pairEls) {
+    const pair = el.dataset.pair;
+    el.addEventListener('mouseenter', () => {
+      if (stageEl && stageEl.dataset.beat === '6' && !pinnedPair) {
+        setFocusPair(pair);
+      }
+    });
+    el.addEventListener('mouseleave', () => {
+      if (!pinnedPair) setFocusPair('');
+    });
+    el.addEventListener('focus', () => {
+      if (stageEl && stageEl.dataset.beat === '6') {
+        setPaused(true);
+        setFocusPair(pair);
+      }
+    });
+    el.addEventListener('blur', () => {
+      setFocusPair(pinnedPair);
+    });
+    const togglePin = () => {
+      if (!stageEl || stageEl.dataset.beat !== '6') return;
+      pinnedPair = pinnedPair === pair ? '' : pair;
+      if (pinnedPair) setPaused(true);
+      setFocusPair(pinnedPair);
+    };
+    el.addEventListener('click', (event) => {
+      event.stopPropagation();
+      togglePin();
+    });
+    el.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        togglePin();
+      }
+    });
+  }
+
+  document.addEventListener('click', (event) => {
+    if (pinnedPair && !event.target?.closest?.('[data-pair]')) {
+      pinnedPair = '';
+      setFocusPair('');
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && (pinnedPair || stageEl?.dataset.focusPair)) {
+      pinnedPair = '';
+      setFocusPair('');
+      return;
+    }
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    const inNav = event.target?.closest?.('#step-nav');
+    const inBar = event.target?.closest?.('#ctrl-bar');
+    if (!inNav && !inBar) return;
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      stepDelta(1, Boolean(inNav));
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      stepDelta(-1, Boolean(inNav));
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (isFrozen) return;
+    if (document.hidden) {
+      stopBeatTracker();
+    } else {
+      syncBeatFromTimeline();
+      startBeatTracker();
+    }
+  });
 
   fitStage();
   syncTheme();
@@ -946,14 +1324,19 @@
   if (prefersReduced) {
     seekTo(19.5);
     setPaused(true);
+  } else {
+    syncBeatFromTimeline();
+    startBeatTracker();
   }
 
   // Frame-capture hook: "?t=12.5" freezes the timeline at that second so a
   // headless browser can render deterministic frames for the GIF export.
   // Inert without the query param.
-  const at = new URLSearchParams(location.search).get('t');
-  if (at !== null) {
+  if (isFrozen) {
     if (toggleBtn) toggleBtn.hidden = true;
+    if (ctrlBar) ctrlBar.hidden = true;
+    if (stepNav) stepNav.hidden = true;
+    stopBeatTracker();
     const ms = parseFloat(at) * 1000;
     const freeze = () => document.getAnimations()
       .forEach(a => { a.pause(); a.currentTime = ms; });

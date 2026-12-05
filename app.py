@@ -554,7 +554,46 @@ html[data-theme="dark"] body {
     if (linked) setLinkedReportItem(linked.closest(".lx-report"), null);
   });
 
+  const selectElementText = (node) => {
+    const selection = window.getSelection?.();
+    if (!selection) return;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    selection.removeAllRanges();
+    selection.addRange(range);
+  };
+
+  const jumpTabLabels = {
+    "context-size": "Optimized Context",
+    "multi-pass": "Multi-pass",
+    examples: "Playground",
+  };
+
   document.addEventListener("click", (event) => {
+    const installCmd = event.target?.closest?.("code.lx-install-cmd");
+    if (installCmd) {
+      selectElementText(installCmd);
+      return;
+    }
+    const pillar = event.target?.closest?.("button.lx-pillar[data-jump-tab]");
+    if (pillar) {
+      const targetLabel = jumpTabLabels[pillar.dataset.jumpTab];
+      const labTabs = document.getElementById("lab-tabs");
+      if (!targetLabel || !labTabs) return;
+      const tabs = labTabs.querySelectorAll(
+        ':scope > .tab-wrapper > .tab-container [role="tab"]'
+      );
+      for (const tab of tabs) {
+        if (tab.textContent?.trim() !== targetLabel) continue;
+        if (tab.getAttribute("aria-selected") !== "true") {
+          tab.click();
+        }
+        labTabs.scrollIntoView({ block: "start" });
+        tab.focus({ preventScroll: true });
+        break;
+      }
+      return;
+    }
     const card = event.target.closest('.lx-card[data-grounded="true"]');
     if (card) {
       if (window.getSelection?.()?.toString()) return;
@@ -575,6 +614,12 @@ html[data-theme="dark"] body {
 
   document.addEventListener("keydown", (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
+    const installCmd = event.target?.closest?.("code.lx-install-cmd");
+    if (installCmd && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      selectElementText(installCmd);
+      return;
+    }
     const card = event.target.closest?.('.lx-card[data-grounded="true"]');
     if (card && (event.key === "Enter" || event.key === " ")) {
       event.preventDefault();
@@ -1019,18 +1064,51 @@ html[data-theme="dark"] .gradio-container.gradio-container .lx-theme-switch butt
   color: var(--lx-ink);
   box-shadow: var(--lx-shadow);
 }
+.lx-concept-head {
+  width: min(100%, 880px);
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
 /* Doubled for the same reason as the legend chips: this renders as an h2, and
    the theme's `.gradio-container-<version> h2` outranks a single class, so
    without the bump the label inherits its size and weight instead of holding
    the 11px/800 eyebrow treatment. */
 .lx-concept-heading.lx-concept-heading {
-  width: min(100%, 880px);
-  margin: 0 auto;
+  width: auto;
+  margin: 0;
   color: var(--lx-blue);
   font-size: 11px;
   font-weight: 800;
   letter-spacing: .12em;
   text-transform: uppercase;
+}
+.lx-concept-overview .lx-concept-head code.lx-install-cmd {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border: 1px solid var(--lx-line);
+  border-radius: 999px;
+  background: var(--lx-surface);
+  color: var(--lx-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.25;
+  user-select: all;
+  cursor: pointer;
+  transition: border-color .15s ease;
+}
+.lx-concept-overview .lx-concept-head code.lx-install-cmd:hover {
+  border-color: var(--lx-blue);
+}
+.lx-concept-overview .lx-concept-head code.lx-install-cmd:focus-visible {
+  border-color: var(--lx-blue);
+  outline: 2px solid var(--lx-focus-ring);
+  outline-offset: 2px;
 }
 .lx-concept-shell {
   width: min(100%, 880px);
@@ -1040,6 +1118,76 @@ html[data-theme="dark"] .gradio-container.gradio-container .lx-theme-switch butt
   border-radius: 16px;
   background: var(--lx-surface-soft);
   box-shadow: 0 10px 28px rgba(22, 37, 63, .10);
+}
+.lx-summary-strip {
+  width: min(100%, 880px);
+  margin: 14px auto 0;
+}
+.lx-concept-overview .lx-summary-strip p.lx-summary-lead {
+  margin: 0;
+  color: var(--lx-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.lx-concept-overview .lx-summary-strip p.lx-summary-lead strong {
+  color: var(--lx-ink);
+}
+.lx-pillars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.lx-pillars button.lx-pillar {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--lx-line);
+  border-radius: 13px;
+  background: var(--lx-surface);
+  color: var(--lx-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color .15s ease,
+    background-color .15s ease,
+    transform .15s ease;
+}
+.lx-pillars button.lx-pillar:hover {
+  border-color: var(--lx-blue);
+  background: var(--lx-link-hover);
+  transform: translateY(-1px);
+}
+.lx-pillars button.lx-pillar:active {
+  transform: translateY(0);
+}
+.lx-pillars button.lx-pillar:focus-visible {
+  border-color: var(--lx-blue);
+  outline: 2px solid var(--lx-focus-ring);
+  outline-offset: 2px;
+}
+.lx-pillars button.lx-pillar span.lx-pillar-title {
+  color: var(--lx-ink);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.lx-pillars button.lx-pillar span.lx-pillar-body {
+  color: var(--lx-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.lx-pillars button.lx-pillar span.lx-pillar-cta {
+  margin-top: 4px;
+  color: var(--lx-blue);
+  font-size: 11.5px;
+  font-weight: 750;
+}
+.lx-pillars button.lx-pillar span.lx-pillar-cta span {
+  color: inherit;
 }
 .lx-concept-frame {
   display: block;
@@ -3172,8 +3320,19 @@ figure.lx-depth-chart-narrow .lx-depth-zero-label {
     border-radius: 13px;
   }
   .lx-concept-frame {
-    height: 220px;
+    height: 252px;
     aspect-ratio: auto;
+  }
+  .lx-concept-overview .lx-concept-head code.lx-install-cmd {
+    font-size: 11.5px;
+  }
+  .lx-pillars {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .lx-pillars button.lx-pillar {
+    min-height: 44px;
+    padding: 11px 13px;
   }
   .lx-hero p:not(.lx-eyebrow) {
     margin-top: 7px;
@@ -3436,8 +3595,11 @@ figure.lx-depth-chart-narrow .lx-depth-zero-label {
 @media (prefers-reduced-motion: reduce) {
   .lx-depth-text { scroll-behavior: auto; }
   .lx-hero a.lx-conference-badge:any-link,
+  .lx-concept-overview .lx-concept-head code.lx-install-cmd,
+  .lx-pillars button.lx-pillar,
   .lx-theme-switch button.lx-theme-btn { transition: none; }
   .lx-hero a.lx-conference-badge:hover { transform: none; }
+  .lx-pillars button.lx-pillar:hover { transform: none; }
   .lx-running-dot,
   .lx-star-count:not([hidden]),
   .lx-pipeline-dot,
@@ -3807,7 +3969,10 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
           </aside>
         </section>
         <section class="lx-concept-overview" aria-labelledby="lx-concept-title">
-          <h2 class="lx-concept-heading" id="lx-concept-title">Overview</h2>
+          <div class="lx-concept-head">
+            <h2 class="lx-concept-heading" id="lx-concept-title">Overview</h2>
+            <code class="lx-install-cmd" tabindex="0" role="button" aria-label="pip install langextract: select install command">pip install langextract</code>
+          </div>
           <div class="lx-concept-shell">
             <iframe
               class="lx-concept-frame"
@@ -3816,6 +3981,29 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
               sandbox="allow-scripts allow-same-origin"
               loading="eager"
             ></iframe>
+          </div>
+          <div class="lx-summary-strip" role="region" aria-label="What LangExtract does">
+            <p class="lx-summary-lead"><strong>LangExtract</strong> extracts
+            structured entities and attributes from unstructured text using
+            few-shot examples, grounding every output to its exact character
+            span across Gemini, other cloud, or local models.</p>
+            <div class="lx-pillars">
+              <button type="button" class="lx-pillar" data-jump-tab="examples">
+                <span class="lx-pillar-title">Exact source grounding</span>
+                <span class="lx-pillar-body">Maps every extraction to verbatim character offsets for instant verification.</span>
+                <span class="lx-pillar-cta">Try Playground <span aria-hidden="true">↓</span></span>
+              </button>
+              <button type="button" class="lx-pillar" data-jump-tab="context-size">
+                <span class="lx-pillar-title">Chunked long documents</span>
+                <span class="lx-pillar-body">Splits long inputs into focused parallel requests to preserve recall.</span>
+                <span class="lx-pillar-cta">See Optimized Context <span aria-hidden="true">↓</span></span>
+              </button>
+              <button type="button" class="lx-pillar" data-jump-tab="multi-pass">
+                <span class="lx-pillar-title">Multi-pass recall &amp; any LLM</span>
+                <span class="lx-pillar-body">Runs sequential passes to surface missed mentions without fine-tuning.</span>
+                <span class="lx-pillar-cta">See Multi-pass <span aria-hidden="true">↓</span></span>
+              </button>
+            </div>
           </div>
         </section>
         """
