@@ -307,11 +307,23 @@ class AppUiContractTest(unittest.TestCase):
         self.assertLessEqual(len(share_text), 280)
         self.assertEqual(
             share_text,
-            "Trying #LangExtract live at @GoogleResearch Booth #108 "
-            "(#NeurIPS2026 Sydney): open-source Python library for LLM "
-            "extraction with exact source grounding by @AkshayGoelMD\n\n"
-            "Demo: https://google-langextract.hf.space\n"
-            "GitHub: https://github.com/google/langextract",
+            "Checking out LangExtract with @AkshayGoelMD at @GoogleResearch "
+            "Booth #108 (#NeurIPS2026 Sydney): open-source Python library for "
+            "LLM extraction with exact source grounding.\n\n"
+            "https://google-langextract.hf.space",
+        )
+        social_card_bytes = (
+            Path(__file__).with_name("assets") / "langextract-social-card.png"
+        ).read_bytes()
+        self.assertTrue(social_card_bytes.startswith(b"\x89PNG\r\n\x1a\n"))
+        self.assertEqual(
+            struct.unpack(">II", social_card_bytes[16:24]), (1200, 630)
+        )
+        readme = Path(__file__).with_name("README.md").read_text()
+        self.assertIn(
+            "thumbnail: https://huggingface.co/spaces/google/langextract/"
+            "resolve/main/assets/langextract-social-card.png",
+            readme,
         )
         self.assertNotIn("navigator.share", source)
         self.assertNotIn("navigator.clipboard.writeText", source)

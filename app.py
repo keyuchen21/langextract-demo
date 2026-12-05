@@ -11,6 +11,7 @@ import logging
 import os
 from pathlib import Path
 from pprint import pformat
+import re
 import threading
 import time
 from typing import Any
@@ -56,12 +57,179 @@ _MAX_RATE_LIMIT_CLIENTS = 4_096
 _LOGGER = logging.getLogger(__name__)
 _REQUEST_TIMES: defaultdict[str, deque[float]] = defaultdict(deque)
 _RATE_LOCK = threading.Lock()
+_SOCIAL_CARD_URL = (
+    "https://huggingface.co/spaces/google/langextract/resolve/main/"
+    "assets/langextract-social-card.png"
+)
+_SOCIAL_IMAGE_ALT = (
+    "LangExtract card showing Source Grounding from clinical text to "
+    "structured JSON with exact character offsets"
+)
+_SOCIAL_META_HTML = (
+    '\n\t\t<meta property="og:title" content="LangExtract · Grounded LLM Extraction" />'
+    '\n\t\t<meta property="og:type" content="website" />'
+    '\n\t\t<meta property="og:url" content="https://google-langextract.hf.space/" />'
+    '\n\t\t<meta property="og:description" content="Open-source Python library for extracting structured information from unstructured text with exact source grounding." />'
+    f'\n\t\t<meta property="og:image" content="{_SOCIAL_CARD_URL}" />'
+    f'\n\t\t<meta property="og:image:alt" content="{_SOCIAL_IMAGE_ALT}" />'
+    '\n\t\t<meta property="og:image:width" content="1200" />'
+    '\n\t\t<meta property="og:image:height" content="630" />'
+    '\n\t\t<meta name="twitter:card" content="summary_large_image" />'
+    '\n\t\t<meta name="twitter:site" content="@GoogleResearch" />'
+    '\n\t\t<meta name="twitter:creator" content="@AkshayGoelMD" />'
+    '\n\t\t<meta name="twitter:title" content="LangExtract · Grounded LLM Extraction" />'
+    '\n\t\t<meta name="twitter:description" content="Open-source Python library for extracting structured information from unstructured text with exact source grounding." />'
+    f'\n\t\t<meta name="twitter:image" content="{_SOCIAL_CARD_URL}" />'
+    f'\n\t\t<meta name="twitter:image:alt" content="{_SOCIAL_IMAGE_ALT}" />'
+)
+_HEAD_CLOSE_RE = re.compile(r"</head>", re.IGNORECASE)
+_SCRIPT_BLOCK_RE = re.compile(
+    r"(<script\b[^>]*>.*?</script>)",
+    re.IGNORECASE | re.DOTALL,
+)
+_SOCIAL_META_RE = re.compile(
+    r"<meta\b[^>]*(?:property|name)\s*=\s*[\"'](?:og:|twitter:)[^\"']*[\"'][^>]*/?>\s*",
+    re.IGNORECASE | re.DOTALL,
+)
+_VIEWPORT_META_RE = re.compile(
+    r"<meta\b[^>]*name\s*=\s*[\"']viewport[\"'][^>]*/?>",
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+def _rewrite_social_meta(html_text: str) -> str:
+    head_match = _HEAD_CLOSE_RE.search(html_text)
+    if head_match is None:
+        return html_text
+    head = html_text[: head_match.start()]
+    rest = html_text[head_match.start() :]
+    segments = _SCRIPT_BLOCK_RE.split(head)
+    for index in range(0, len(segments), 2):
+        segments[index] = _SOCIAL_META_RE.sub("", segments[index])
+    cleaned_head = "".join(segments)
+    viewport_match = _VIEWPORT_META_RE.search(cleaned_head)
+    if viewport_match is not None:
+        insert_at = viewport_match.end()
+        cleaned_head = (
+            cleaned_head[:insert_at]
+            + _SOCIAL_META_HTML
+            + cleaned_head[insert_at:]
+        )
+    else:
+        cleaned_head = cleaned_head + _SOCIAL_META_HTML + "\n"
+    return cleaned_head + rest
+
+
+class _SocialMetaMiddleware:
+    """Replaces Gradio's default OG and Twitter meta tags on landing HTML."""
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+
+    async def __call__(
+        self,
+        scope: dict[str, Any],
+        receive: Any,
+        send: Any,
+    ) -> None:
+        if (
+            scope.get("type") != "http"
+            or scope.get("method") not in ("GET", "HEAD")
+            or scope.get("path") not in ("", "/")
+        ):
+            await self.app(scope, receive, send)
+            return
+
+        is_head = scope["method"] == "HEAD"
+        # Render via GET on HEAD so Content-Length reflects the rewritten HTML.
+        downstream_scope = {**scope, "method": "GET"} if is_head else scope
+        start_message: dict[str, Any] | None = None
+        passthrough = False
+        chunks: list[bytes] = []
+
+        async def intercept_send(message: dict[str, Any]) -> None:
+            nonlocal start_message, passthrough
+            msg_type = message["type"]
+            if msg_type == "http.response.start":
+                headers = {
+                    k.lower(): v for k, v in message.get("headers", [])
+                }
+                content_type = headers.get(b"content-type", b"").lower()
+                content_encoding = (
+                    headers.get(b"content-encoding", b"").strip().lower()
+                )
+                should_rewrite = (
+                    message.get("status") == 200
+                    and content_type.startswith(b"text/html")
+                    and content_encoding in (b"", b"identity")
+                )
+                if not should_rewrite:
+                    passthrough = True
+                    await send(message)
+                    return
+                passthrough = False
+                start_message = message
+                return
+
+            if msg_type != "http.response.body":
+                await send(message)
+                return
+
+            if passthrough or start_message is None:
+                if is_head:
+                    if not message.get("more_body", False):
+                        await send(
+                            {
+                                "type": "http.response.body",
+                                "body": b"",
+                                "more_body": False,
+                            }
+                        )
+                    return
+                await send(message)
+                return
+
+            body_chunk = message.get("body", b"")
+            if body_chunk:
+                chunks.append(body_chunk)
+            if message.get("more_body", False):
+                return
+
+            raw_body = b"".join(chunks)
+            try:
+                rewritten = _rewrite_social_meta(
+                    raw_body.decode("utf-8")
+                ).encode("utf-8")
+            except UnicodeDecodeError:
+                rewritten = raw_body
+
+            updated_headers = [
+                (k, v)
+                for k, v in start_message.get("headers", [])
+                if k.lower() not in (b"content-length", b"etag")
+            ]
+            updated_headers.append(
+                (b"content-length", str(len(rewritten)).encode("ascii"))
+            )
+            await send({**start_message, "headers": updated_headers})
+            await send(
+                {
+                    "type": "http.response.body",
+                    "body": b"" if is_head else rewritten,
+                    "more_body": False,
+                }
+            )
+
+        await self.app(downstream_scope, receive, intercept_send)
+
+
 _APP_MIDDLEWARE = [
     Middleware(
         GZipMiddleware,
         minimum_size=1_024,
         compresslevel=6,
-    )
+    ),
+    Middleware(_SocialMetaMiddleware),
 ]
 _APP_KWARGS = {"middleware": _APP_MIDDLEWARE}
 
@@ -3958,7 +4126,7 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
               <a class="lx-link-primary lx-star" href="https://github.com/google/langextract" target="_blank" rel="noopener noreferrer"><span class="lx-github-label">View on GitHub <span class="lx-github-arrow" aria-hidden="true">↗</span></span><span class="lx-star-count" id="lx-star-count" hidden><span class="lx-star-symbol" aria-hidden="true">★</span><span class="lx-star-number"></span></span></a>
               <a href="https://developers.googleblog.com/en/introducing-langextract-a-gemini-powered-information-extraction-library" target="_blank" rel="noopener noreferrer" aria-label="Google release blog: official LangExtract announcement on the Google Developers Blog">Google release blog <span aria-hidden="true">↗</span></a>
               <a href="https://pypi.org/project/langextract/" target="_blank" rel="noopener noreferrer">PyPI ↗</a>
-              <a class="lx-share-x" href="https://x.com/intent/post?text=Trying%20%23LangExtract%20live%20at%20%40GoogleResearch%20Booth%20%23108%20%28%23NeurIPS2026%20Sydney%29%3A%20open-source%20Python%20library%20for%20LLM%20extraction%20with%20exact%20source%20grounding%20by%20%40AkshayGoelMD%0A%0ADemo%3A%20https%3A%2F%2Fgoogle-langextract.hf.space%0AGitHub%3A%20https%3A%2F%2Fgithub.com%2Fgoogle%2Flangextract" target="_blank" rel="noopener noreferrer" aria-label="Share at NeurIPS: post the LangExtract demo on X"><svg class="lx-share-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span>Share at NeurIPS</span><span class="lx-github-arrow" aria-hidden="true">↗</span></a>
+              <a class="lx-share-x" href="https://x.com/intent/post?text=Checking%20out%20LangExtract%20with%20%40AkshayGoelMD%20at%20%40GoogleResearch%20Booth%20%23108%20%28%23NeurIPS2026%20Sydney%29%3A%20open-source%20Python%20library%20for%20LLM%20extraction%20with%20exact%20source%20grounding.%0A%0Ahttps%3A%2F%2Fgoogle-langextract.hf.space" target="_blank" rel="noopener noreferrer" aria-label="Share at NeurIPS: post the LangExtract demo on X"><svg class="lx-share-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span>Share at NeurIPS</span><span class="lx-github-arrow" aria-hidden="true">↗</span></a>
             </nav>
           </div>
           <aside class="lx-demo-qr" aria-label="Open this demo on your phone">
@@ -4356,5 +4524,6 @@ if __name__ == "__main__":
         css=_CSS,
         head=_STAR_SCRIPT,
         mcp_server=True,
+        ssr_mode=False,
         app_kwargs=_APP_KWARGS,
     )

@@ -1,4 +1,5 @@
 from functools import partial
+import gzip
 import inspect
 import json
 import os
@@ -13,7 +14,13 @@ from fastapi.testclient import TestClient
 import gradio as gr
 from gradio.routes import App as GradioApp
 from starlette.applications import Starlette
-from starlette.responses import StreamingResponse
+from starlette.responses import (
+    HTMLResponse,
+    PlainTextResponse,
+    RedirectResponse,
+    Response,
+    StreamingResponse,
+)
 from starlette.routing import Route
 
 import app
@@ -306,12 +313,17 @@ class AppPerformanceTest(unittest.TestCase):
                 self.assertIs(loaded_state, True)
 
     def test_large_responses_use_gzip_without_buffering_event_streams(self):
-        self.assertEqual(len(app._APP_MIDDLEWARE), 1)
+        self.assertEqual(len(app._APP_MIDDLEWARE), 2)
         middleware = app._APP_MIDDLEWARE[0]
+        social_middleware = app._APP_MIDDLEWARE[1]
 
         self.assertEqual(
             middleware.cls.__name__,
             "GZipMiddleware",
+        )
+        self.assertEqual(
+            social_middleware.cls.__name__,
+            "_SocialMetaMiddleware",
         )
         self.assertEqual(middleware.kwargs["minimum_size"], 1_024)
         self.assertEqual(middleware.kwargs["compresslevel"], 6)
@@ -349,6 +361,234 @@ class AppPerformanceTest(unittest.TestCase):
 
         source = Path(app.__file__).read_text()
         self.assertIn("app_kwargs=_APP_KWARGS", source)
+        self.assertIn("ssr_mode=False", source)
+
+    def test_social_meta_middleware_rewrites_root_html_and_passes_other_routes(
+        self,
+    ):
+        gradio_template = (
+            Path(gr.__file__).parent / "templates" / "frontend" / "index.html"
+        ).read_text()
+        template_parts = gradio_template.split(
+            "<script>window.gradio_config", 1
+        )
+        self.assertEqual(len(template_parts), 2)
+        sample_html = (
+            template_parts[0]
+            + '<script>window.gradio_config = {"og:title": "keep-in-script"};</script>'
+            + app._STAR_SCRIPT
+            + "</head><body>app</body></html>"
+        )
+
+        async def root(_request):
+            return HTMLResponse(sample_html)
+
+        async def passthrough(_request):
+            return PlainTextResponse("ok")
+
+        test_app = Starlette(
+            routes=[
+                Route("/", root, methods=["GET", "HEAD"]),
+                Route("/health", passthrough, methods=["GET"]),
+            ],
+            middleware=app._APP_MIDDLEWARE,
+        )
+        with TestClient(test_app) as client:
+            get_resp = client.get("/", headers={"Accept-Encoding": "identity"})
+            head_resp = client.head(
+                "/", headers={"Accept-Encoding": "identity"}
+            )
+            gzip_resp = client.get("/", headers={"Accept-Encoding": "gzip"})
+            other_resp = client.get("/health")
+
+        self.assertEqual(get_resp.status_code, 200)
+        self.assertEqual(
+            int(get_resp.headers["content-length"]), len(get_resp.content)
+        )
+        self.assertEqual(head_resp.status_code, 200)
+        self.assertEqual(head_resp.content, b"")
+        self.assertEqual(
+            int(head_resp.headers["content-length"]), len(get_resp.content)
+        )
+        self.assertEqual(gzip_resp.status_code, 200)
+        self.assertEqual(gzip_resp.headers["content-encoding"], "gzip")
+        self.assertEqual(gzip_resp.text, get_resp.text)
+        self.assertEqual(other_resp.status_code, 200)
+        self.assertEqual(other_resp.text, "ok")
+
+        html_body = get_resp.text
+        self.assertIn(
+            '<meta property="og:title" content="LangExtract · Grounded LLM Extraction" />',
+            html_body,
+        )
+        self.assertIn(
+            f'<meta property="og:image" content="{app._SOCIAL_CARD_URL}" />',
+            html_body,
+        )
+        self.assertIn(
+            f'<meta property="og:image:alt" content="{app._SOCIAL_IMAGE_ALT}" />',
+            html_body,
+        )
+        self.assertIn(
+            '<meta name="twitter:site" content="@GoogleResearch" />', html_body
+        )
+        self.assertIn(
+            '<meta name="twitter:creator" content="@AkshayGoelMD" />', html_body
+        )
+        self.assertIn(
+            f'<meta name="twitter:image" content="{app._SOCIAL_CARD_URL}" />',
+            html_body,
+        )
+        self.assertIn(
+            f'<meta name="twitter:image:alt" content="{app._SOCIAL_IMAGE_ALT}" />',
+            html_body,
+        )
+        self.assertIn('{"og:title": "keep-in-script"}', html_body)
+        self.assertIn(app._STAR_SCRIPT, html_body)
+        self.assertNotIn("header-image.jpg", html_body)
+        self.assertNotIn('content="Gradio"', html_body)
+        self.assertNotIn("Click to try out the app!", html_body)
+        self.assertNotIn("@Gradio", html_body)
+        self.assertNotIn("@teamGradio", html_body)
+
+    def test_social_meta_middleware_root_passthrough_and_edge_cases(self):
+        passthrough_cases = [
+            (
+                "500-html",
+                lambda _req: HTMLResponse(
+                    '<html><head><meta property="og:title" content="Err" /></head><body>boom</body></html>',
+                    status_code=500,
+                ),
+                500,
+                b'<html><head><meta property="og:title" content="Err" /></head><body>boom</body></html>',
+            ),
+            (
+                "302-redirect",
+                lambda _req: RedirectResponse("/login", status_code=302),
+                302,
+                b"",
+            ),
+            (
+                "200-plain",
+                lambda _req: PlainTextResponse(
+                    '<meta property="og:title" content="Plain" />'
+                ),
+                200,
+                b'<meta property="og:title" content="Plain" />',
+            ),
+        ]
+        for label, handler, expected_status, expected_body in passthrough_cases:
+            with self.subTest(case=label):
+                test_app = Starlette(
+                    routes=[Route("/", handler, methods=["GET", "HEAD"])],
+                    middleware=app._APP_MIDDLEWARE,
+                )
+                with TestClient(test_app) as client:
+                    get_resp = client.get(
+                        "/",
+                        headers={"Accept-Encoding": "identity"},
+                        follow_redirects=False,
+                    )
+                    head_resp = client.head(
+                        "/",
+                        headers={"Accept-Encoding": "identity"},
+                        follow_redirects=False,
+                    )
+                self.assertEqual(get_resp.status_code, expected_status)
+                self.assertEqual(get_resp.content, expected_body)
+                self.assertEqual(head_resp.status_code, expected_status)
+                self.assertEqual(head_resp.content, b"")
+
+        pre_encoded_html = (
+            '<html><head><meta name="viewport" content="width=device-width" />'
+            '<meta property="og:title" content="Precompressed" /></head>'
+            "<body>gz</body></html>"
+        )
+        compressed = gzip.compress(pre_encoded_html.encode("utf-8"))
+
+        async def precompressed_root(_request):
+            return Response(
+                content=compressed,
+                media_type="text/html",
+                headers={"Content-Encoding": "gzip"},
+            )
+
+        precompressed_app = Starlette(
+            routes=[Route("/", precompressed_root, methods=["GET", "HEAD"])],
+            middleware=app._APP_MIDDLEWARE,
+        )
+        with TestClient(precompressed_app) as client:
+            get_resp = client.get("/", headers={"Accept-Encoding": "gzip"})
+            head_resp = client.head("/", headers={"Accept-Encoding": "gzip"})
+        self.assertEqual(get_resp.status_code, 200)
+        self.assertEqual(get_resp.headers["content-encoding"], "gzip")
+        self.assertEqual(get_resp.text, pre_encoded_html)
+        self.assertNotIn("LangExtract", get_resp.text)
+        self.assertEqual(head_resp.status_code, 200)
+        self.assertEqual(head_resp.content, b"")
+
+        async def streamed_root(_request):
+            return StreamingResponse(
+                iter(
+                    [
+                        b'<!doctype html><html><head><meta name="viewport" content="width=device-width" />',
+                        b'<meta property="og:title" content="Gradio" />',
+                        b"</head><body>streamed</body></html>",
+                    ]
+                ),
+                media_type="text/html",
+            )
+
+        streamed_app = Starlette(
+            routes=[Route("/", streamed_root, methods=["GET", "HEAD"])],
+            middleware=app._APP_MIDDLEWARE,
+        )
+        with TestClient(streamed_app) as client:
+            get_resp = client.get("/", headers={"Accept-Encoding": "identity"})
+            head_resp = client.head(
+                "/", headers={"Accept-Encoding": "identity"}
+            )
+        self.assertEqual(get_resp.status_code, 200)
+        self.assertIn(
+            '<meta property="og:title" content="LangExtract · Grounded LLM Extraction" />',
+            get_resp.text,
+        )
+        self.assertNotIn('content="Gradio"', get_resp.text)
+        self.assertEqual(
+            int(get_resp.headers["content-length"]), len(get_resp.content)
+        )
+        self.assertEqual(head_resp.status_code, 200)
+        self.assertEqual(head_resp.content, b"")
+        self.assertEqual(
+            int(head_resp.headers["content-length"]), len(get_resp.content)
+        )
+
+        invalid_utf8 = (
+            b'\xff\xfe<head><meta property="og:title" content="Gradio" /></head>'
+        )
+
+        async def invalid_utf8_root(_request):
+            return Response(content=invalid_utf8, media_type="text/html")
+
+        invalid_utf8_app = Starlette(
+            routes=[Route("/", invalid_utf8_root, methods=["GET", "HEAD"])],
+            middleware=app._APP_MIDDLEWARE,
+        )
+        with TestClient(invalid_utf8_app) as client:
+            get_resp = client.get("/", headers={"Accept-Encoding": "identity"})
+            head_resp = client.head(
+                "/", headers={"Accept-Encoding": "identity"}
+            )
+        self.assertEqual(get_resp.status_code, 200)
+        self.assertEqual(get_resp.content, invalid_utf8)
+        self.assertEqual(
+            int(get_resp.headers["content-length"]), len(invalid_utf8)
+        )
+        self.assertEqual(head_resp.status_code, 200)
+        self.assertEqual(head_resp.content, b"")
+        self.assertEqual(
+            int(head_resp.headers["content-length"]), len(invalid_utf8)
+        )
 
     def test_live_extraction_avoids_overlapping_progress_and_bounds_runtime(self):
         extract_deps = [

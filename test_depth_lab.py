@@ -816,7 +816,7 @@ class DepthUiContractTest(unittest.TestCase):
             source,
         )
         self.assertIn("https://x.com/intent/post?text=", source)
-        self.assertIn("%23LangExtract", source)
+        self.assertIn("Checking%20out%20LangExtract", source)
         self.assertIn("%23NeurIPS2026", source)
         self.assertIn("%40AkshayGoelMD", source)
         self.assertIn("%40GoogleResearch", source)
@@ -826,7 +826,6 @@ class DepthUiContractTest(unittest.TestCase):
             source,
         )
         self.assertIn("google-langextract.hf.space", source)
-        self.assertIn("google%2Flangextract", source)
         self.assertNotIn("%E2%AD%90", source)
         self.assertNotIn("%F0%9F%A7%AA", source)
         self.assertNotIn("Live%20demo", source)

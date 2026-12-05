@@ -12,6 +12,7 @@ header: mini
 fullWidth: true
 pinned: false
 short_description: Grounded structured extraction with LangExtract
+thumbnail: https://huggingface.co/spaces/google/langextract/resolve/main/assets/langextract-social-card.png
 tags:
   - langextract
   - gemini
