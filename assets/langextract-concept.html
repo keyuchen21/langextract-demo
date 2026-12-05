@@ -39,6 +39,9 @@
     --lnk-blue: #1a73e8;
     --lnk-yellow: #b45309;
     --lnk-red: #d93025;
+    --pulse-blue: #93c5fd;
+    --pulse-yellow: #fde68a;
+    --pulse-red: #fca5a5;
     --tok-ring-blue: #124da0;
     --tok-ring-yellow: #9a3412;
     --tok-ring-red: #991b1b;
@@ -68,6 +71,9 @@
       --lnk-blue: var(--blue-i);
       --lnk-yellow: var(--yellow-i);
       --lnk-red: var(--red-i);
+      --pulse-blue: #ffffff;
+      --pulse-yellow: #fffbeb;
+      --pulse-red: #fff1f2;
       --tok-ring-blue: #124da0;
       --tok-ring-yellow: #9a3412;
       --tok-ring-red: #991b1b;
@@ -89,6 +95,9 @@
     --lnk-blue: #1a73e8;
     --lnk-yellow: #b45309;
     --lnk-red: #d93025;
+    --pulse-blue: #93c5fd;
+    --pulse-yellow: #fde68a;
+    --pulse-red: #fca5a5;
     --tok-ring-blue: #124da0;
     --tok-ring-yellow: #9a3412;
     --tok-ring-red: #991b1b;
@@ -109,6 +118,9 @@
     --lnk-blue: var(--blue-i);
     --lnk-yellow: var(--yellow-i);
     --lnk-red: var(--red-i);
+    --pulse-blue: #ffffff;
+    --pulse-yellow: #fffbeb;
+    --pulse-red: #fff1f2;
     --tok-ring-blue: #124da0;
     --tok-ring-yellow: #9a3412;
     --tok-ring-red: #991b1b;
@@ -146,10 +158,13 @@
       display: none;
     }
     .mobile-stage {
-      position: relative;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
       display: block;
-      width: 100%;
-      height: 100%;
+      width: min(100%, 440px);
+      height: min(100%, 290px);
       padding: 18px 12px 12px;
     }
     .mobile-rail {
@@ -484,7 +499,16 @@
   :root[data-paused="true"] .mobile-stage *::after {
     animation-play-state: paused !important;
   }
+  :root[data-paused="true"] .link-pulse {
+    visibility: hidden;
+  }
+  :root[data-frozen="true"] .link-pulse {
+    display: none;
+  }
   @media (prefers-reduced-motion: reduce) {
+    .link-pulse {
+      display: none;
+    }
     :root:not([data-paused="false"]) .stage *,
     :root:not([data-paused="false"]) .stage *::before,
     :root:not([data-paused="false"]) .stage *::after,
@@ -731,6 +755,21 @@
   @keyframes d1 { 0%,63.84%{stroke-dashoffset:var(--len);opacity:0} 64.80%{opacity:1} 69.12%,84.48%{stroke-dashoffset:0;opacity:1} 86.88%,100%{stroke-dashoffset:0;opacity:0} }
   @keyframes d2 { 0%,64.80%{stroke-dashoffset:var(--len);opacity:0} 65.76%{opacity:1} 70.08%,84.48%{stroke-dashoffset:0;opacity:1} 86.88%,100%{stroke-dashoffset:0;opacity:0} }
   @keyframes d3 { 0%,65.76%{stroke-dashoffset:var(--len);opacity:0} 66.72%{opacity:1} 71.04%,84.48%{stroke-dashoffset:0;opacity:1} 86.88%,100%{stroke-dashoffset:0;opacity:0} }
+  .link-pulse {
+    fill: none;
+    stroke-width: 3.4;
+    stroke-linecap: butt;
+    stroke-dasharray: 28 130;
+    stroke-dashoffset: 28;
+    opacity: 0;
+    animation: 25s var(--phase) linear infinite;
+  }
+  #pls-med  { stroke: var(--pulse-blue);   animation-name: p1 }
+  #pls-cond { stroke: var(--pulse-yellow); animation-name: p2 }
+  #pls-symp { stroke: var(--pulse-red);    animation-name: p3 }
+  @keyframes p1 { 0%,71.6%{stroke-dashoffset:28;opacity:0} 72.1%{opacity:.95} 76.2%{opacity:.95} 76.8%,100%{stroke-dashoffset:-101;opacity:0} }
+  @keyframes p2 { 0%,74.6%{stroke-dashoffset:28;opacity:0} 75.1%{opacity:.95} 79.2%{opacity:.95} 79.8%,100%{stroke-dashoffset:-101;opacity:0} }
+  @keyframes p3 { 0%,77.6%{stroke-dashoffset:28;opacity:0} 78.1%{opacity:.95} 82.2%{opacity:.95} 82.8%,100%{stroke-dashoffset:-101;opacity:0} }
 
   /* ---- closing wordmark --------------------------------------------------- */
   .logo {
@@ -768,6 +807,16 @@
   #stage[data-focus-pair="symp"] #lnk-symp {
     opacity: 1 !important;
     stroke-width: 3.6;
+  }
+  #stage[data-focus-pair]:not([data-focus-pair="med"]) #pls-med,
+  #stage[data-focus-pair]:not([data-focus-pair="cond"]) #pls-cond,
+  #stage[data-focus-pair]:not([data-focus-pair="symp"]) #pls-symp {
+    opacity: 0 !important;
+  }
+  #stage[data-focus-pair="med"] #pls-med,
+  #stage[data-focus-pair="cond"] #pls-cond,
+  #stage[data-focus-pair="symp"] #pls-symp {
+    stroke-width: 4;
   }
   #stage[data-focus-pair="med"] #ent-med,
   #stage[data-focus-pair="cond"] #ent-cond,
@@ -955,6 +1004,9 @@
     <path class="link" id="lnk-med"></path>
     <path class="link" id="lnk-cond"></path>
     <path class="link" id="lnk-symp"></path>
+    <path class="link-pulse" id="pls-med" pathLength="100"></path>
+    <path class="link-pulse" id="pls-cond" pathLength="100"></path>
+    <path class="link-pulse" id="pls-symp" pathLength="100"></path>
   </svg>
 
   <div class="logo">
@@ -976,9 +1028,9 @@
   // Connector geometry is measured, not hard-coded: token widths depend on the
   // monospace face the viewer actually resolves, so fixed coordinates drift.
   const PAIRS = [
-    ['tok-med',  'ent-med',  'lnk-med'],
-    ['tok-cond', 'ent-cond', 'lnk-cond'],
-    ['tok-symp', 'ent-symp', 'lnk-symp'],
+    ['tok-med',  'ent-med',  'lnk-med',  'pls-med'],
+    ['tok-cond', 'ent-cond', 'lnk-cond', 'pls-cond'],
+    ['tok-symp', 'ent-symp', 'lnk-symp', 'pls-symp'],
   ];
   let stageScale = 1;
 
@@ -1000,13 +1052,13 @@
     // of frame-0 translateY(-6px) or beat-4 full-stage panel expansion.
     const doc = document.querySelector('.doc');
     const panel = document.querySelector('.panel');
-    if (!doc || !panel) return;
+    if (!doc || !panel || !stageScale) return;
     const docRect = doc.getBoundingClientRect();
     const docLeft = 32;
     const docTop = 56;
     const panelLeft = 456 + panel.clientLeft;
     const panelTop = 56 + panel.clientTop;
-    for (const [tokId, entId, lnkId] of PAIRS) {
+    for (const [tokId, entId, lnkId, plsId] of PAIRS) {
       const tok = document.getElementById(tokId);
       const ent = document.getElementById(entId);
       const t = tok.getBoundingClientRect();
@@ -1017,19 +1069,25 @@
       const y2 = panelTop + entPos.y + ent.offsetHeight / 2;
       const mid = (x1 + x2) / 2;
       const path = document.getElementById(lnkId);
+      const pulse = document.getElementById(plsId);
       // Drawn from the ENTITY back to the source token: the extraction points
       // at its own provenance, which is the direction grounding actually runs.
-      path.setAttribute('d', `M ${x2} ${y2} C ${mid} ${y2}, ${mid} ${y1}, ${x1} ${y1}`);
+      const d = `M ${x2} ${y2} C ${mid} ${y2}, ${mid} ${y1}, ${x1} ${y1}`;
+      path.setAttribute('d', d);
       path.style.setProperty('--len', Math.ceil(path.getTotalLength()));
+      if (pulse) pulse.setAttribute('d', d);
     }
   }
 
+  const at = new URLSearchParams(location.search).get('t');
+  const isFrozen = at !== null;
+
   function fitStage() {
-    stageScale = Math.min(
-      1,
-      document.documentElement.clientWidth / 880,
-      document.documentElement.clientHeight / 332
-    );
+    const width = document.documentElement.clientWidth;
+    const height = document.documentElement.clientHeight;
+    if (!width || !height) return;
+    const rawScale = Math.min(width / 880, height / 332);
+    stageScale = isFrozen ? Math.min(1, rawScale) : rawScale;
     document.getElementById('stage').style.setProperty(
       '--stage-scale',
       stageScale
@@ -1155,9 +1213,6 @@
     beatTimer = setInterval(syncBeatFromTimeline, 180);
   };
 
-  const at = new URLSearchParams(location.search).get('t');
-  const isFrozen = at !== null;
-
   const setPaused = (paused) => {
     document.documentElement.dataset.paused = paused ? 'true' : 'false';
     if (toggleBtn) {
@@ -1267,16 +1322,70 @@
     }
   });
 
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && (pinnedPair || stageEl?.dataset.focusPair)) {
+  const isPresentingParent = () => {
+    try {
+      return parent.document.documentElement.dataset.presentation === 'true';
+    } catch (_) {
+      return false;
+    }
+  };
+
+  const notifyParentEvent = (name) => {
+    try {
+      window.parent.dispatchEvent(new CustomEvent(name));
+    } catch (_) {}
+  };
+
+  window.lxConcept = {
+    step: (delta) => stepDelta(delta),
+    toggle: () => setPaused(document.documentElement.dataset.paused !== 'true'),
+    clearPin: () => {
+      if (!pinnedPair && !stageEl?.dataset.focusPair) return false;
       pinnedPair = '';
       setFocusPair('');
+      return true;
+    },
+    resume: () => {
+      pinnedPair = '';
+      setFocusPair('');
+      if (document.documentElement.dataset.paused === 'true') {
+        setPaused(false);
+      }
+    },
+  };
+
+  document.addEventListener('pointerdown', () => {
+    if (isPresentingParent()) notifyParentEvent('lx:presentation-activity');
+  });
+
+  document.addEventListener('keydown', (event) => {
+    const presenting = isPresentingParent();
+    if (presenting) notifyParentEvent('lx:presentation-activity');
+    if (event.key === 'Escape') {
+      if (pinnedPair || stageEl?.dataset.focusPair) {
+        pinnedPair = '';
+        setFocusPair('');
+        return;
+      }
+      if (presenting) {
+        event.preventDefault();
+        notifyParentEvent('lx:exit-presentation');
+      }
       return;
     }
     if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (
+      presenting &&
+      event.key === ' ' &&
+      !event.target?.closest?.('button, a, input, textarea, select, [role="button"]')
+    ) {
+      event.preventDefault();
+      setPaused(document.documentElement.dataset.paused !== 'true');
+      return;
+    }
     const inNav = event.target?.closest?.('#step-nav');
     const inBar = event.target?.closest?.('#ctrl-bar');
-    if (!inNav && !inBar) return;
+    if (!presenting && !inNav && !inBar) return;
     if (event.key === 'ArrowRight') {
       event.preventDefault();
       stepDelta(1, Boolean(inNav));
@@ -1333,6 +1442,7 @@
   // headless browser can render deterministic frames for the GIF export.
   // Inert without the query param.
   if (isFrozen) {
+    document.documentElement.dataset.frozen = 'true';
     if (toggleBtn) toggleBtn.hidden = true;
     if (ctrlBar) ctrlBar.hidden = true;
     if (stepNav) stepNav.hidden = true;

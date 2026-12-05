@@ -57,10 +57,10 @@ _MAX_RATE_LIMIT_CLIENTS = 4_096
 _LOGGER = logging.getLogger(__name__)
 _REQUEST_TIMES: defaultdict[str, deque[float]] = defaultdict(deque)
 _RATE_LOCK = threading.Lock()
-_SOCIAL_CARD_URL = (
-    "https://huggingface.co/spaces/google/langextract/resolve/main/"
-    "assets/langextract-social-card.png"
-)
+_SOCIAL_CARD_BYTES = (
+    Path(__file__).with_name("assets") / "langextract-social-card.png"
+).read_bytes()
+_SOCIAL_CARD_URL = "https://google-langextract.hf.space/og-card.png"
 _SOCIAL_IMAGE_ALT = (
     "LangExtract card showing Source Grounding from clinical text to "
     "structured JSON with exact character offsets"
@@ -132,15 +132,43 @@ class _SocialMetaMiddleware:
         receive: Any,
         send: Any,
     ) -> None:
-        if (
-            scope.get("type") != "http"
-            or scope.get("method") not in ("GET", "HEAD")
-            or scope.get("path") not in ("", "/")
+        if scope.get("type") != "http" or scope.get("method") not in (
+            "GET",
+            "HEAD",
         ):
             await self.app(scope, receive, send)
             return
 
+        path = scope.get("path")
         is_head = scope["method"] == "HEAD"
+        if path == "/og-card.png":
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": 200,
+                    "headers": [
+                        (b"content-type", b"image/png"),
+                        (
+                            b"content-length",
+                            str(len(_SOCIAL_CARD_BYTES)).encode("ascii"),
+                        ),
+                        (b"cache-control", b"public, max-age=86400"),
+                    ],
+                }
+            )
+            await send(
+                {
+                    "type": "http.response.body",
+                    "body": b"" if is_head else _SOCIAL_CARD_BYTES,
+                    "more_body": False,
+                }
+            )
+            return
+
+        if path not in ("", "/"):
+            await self.app(scope, receive, send)
+            return
+
         # Render via GET on HEAD so Content-Length reflects the rewritten HTML.
         downstream_scope = {**scope, "method": "GET"} if is_head else scope
         start_message: dict[str, Any] | None = None
@@ -256,6 +284,10 @@ html[data-theme="light"] body {
 html[data-theme="dark"],
 html[data-theme="dark"] body {
   background: #0b1020;
+}
+html[data-presentation="true"],
+html[data-presentation="true"] body {
+  overflow: hidden;
 }
 @media (max-width: 720px) {
   body .main.fillable.app {
@@ -731,6 +763,273 @@ html[data-theme="dark"] body {
     selection.addRange(range);
   };
 
+  let installCueTimer = null;
+  const announceInstallSelection = (installCmd) => {
+    selectElementText(installCmd);
+    const feedback = installCmd.parentElement?.querySelector(
+      ".lx-install-feedback"
+    );
+    if (!feedback) return;
+    window.clearTimeout(installCueTimer);
+    feedback.textContent = "";
+    window.requestAnimationFrame(() => {
+      feedback.textContent = "Selected · ⌘C / Ctrl+C";
+    });
+    installCueTimer = window.setTimeout(() => {
+      feedback.textContent = "";
+    }, 2200);
+  };
+
+  let isPresenting = false;
+  let activeOverview = null;
+  let savedScrollY = 0;
+  let savedLabelledBy = null;
+  let inertedNodes = [];
+  let usedPopover = false;
+  let usedNativeFullscreen = false;
+  let wakeLockSentinel = null;
+  let wakeLockPending = false;
+  let idleResumeTimer = null;
+  const idleResumeMs = 45000;
+
+  const getConceptApi = () => {
+    try {
+      return activeOverview?.querySelector("iframe.lx-concept-frame")
+        ?.contentWindow?.lxConcept || null;
+    } catch (_) {
+      return null;
+    }
+  };
+
+  const requestWakeLock = () => {
+    if (
+      !isPresenting ||
+      document.hidden ||
+      wakeLockSentinel ||
+      wakeLockPending ||
+      !navigator.wakeLock?.request
+    ) {
+      return;
+    }
+    wakeLockPending = true;
+    try {
+      navigator.wakeLock
+        .request("screen")
+        .then((sentinel) => {
+          wakeLockPending = false;
+          if (!isPresenting || document.hidden) {
+            sentinel.release?.().catch?.(() => {});
+            return;
+          }
+          wakeLockSentinel = sentinel;
+          sentinel.addEventListener?.("release", () => {
+            if (wakeLockSentinel === sentinel) wakeLockSentinel = null;
+          });
+        })
+        .catch(() => {
+          wakeLockPending = false;
+        });
+    } catch (_) {
+      wakeLockPending = false;
+    }
+  };
+
+  const releaseWakeLock = () => {
+    wakeLockPending = false;
+    if (!wakeLockSentinel) return;
+    const sentinel = wakeLockSentinel;
+    wakeLockSentinel = null;
+    try {
+      sentinel.release?.().catch?.(() => {});
+    } catch (_) {}
+  };
+
+  const resetIdleResumeTimer = () => {
+    window.clearTimeout(idleResumeTimer);
+    idleResumeTimer = null;
+    if (!isPresenting) return;
+    idleResumeTimer = window.setTimeout(() => {
+      if (!isPresenting) return;
+      getConceptApi()?.resume?.();
+    }, idleResumeMs);
+  };
+
+  const hydrateBoothQr = (overview) => {
+    const qrBox = overview.querySelector(".lx-booth-qr");
+    const frame = overview.querySelector(".lx-booth-qr-frame");
+    if (!qrBox || !frame) return;
+    if (frame.querySelector("img")) {
+      qrBox.hidden = false;
+      return;
+    }
+    const sourceImg = document.querySelector(".lx-demo-qr img");
+    const src = sourceImg?.getAttribute("src");
+    if (!src) {
+      qrBox.hidden = true;
+      return;
+    }
+    const clone = document.createElement("img");
+    clone.src = src;
+    clone.alt = "QR code for the LangExtract demo";
+    clone.width = 220;
+    clone.height = 220;
+    frame.appendChild(clone);
+    qrBox.hidden = false;
+  };
+
+  const maybePromotePopover = (overview) => {
+    if (!isPresenting || activeOverview !== overview || usedPopover) return;
+    if (document.fullscreenElement === overview) return;
+    // Promote to the top layer if an ancestor creates a containing block that
+    // traps position: fixed.
+    const rect = overview.getBoundingClientRect();
+    if (
+      (Math.abs(rect.width - window.innerWidth) > 4 ||
+        Math.abs(rect.height - window.innerHeight) > 4) &&
+      typeof overview.showPopover === "function"
+    ) {
+      try {
+        overview.setAttribute("popover", "manual");
+        overview.showPopover();
+        usedPopover = true;
+      } catch (_) {
+        overview.removeAttribute("popover");
+      }
+    }
+  };
+
+  const exitFullscreenMode = () => {
+    if (!isPresenting) return;
+    getConceptApi()?.clearPin?.();
+    isPresenting = false;
+    const overview = activeOverview;
+    activeOverview = null;
+    usedNativeFullscreen = false;
+    window.clearTimeout(idleResumeTimer);
+    idleResumeTimer = null;
+    releaseWakeLock();
+    for (const node of inertedNodes) {
+      node.inert = false;
+    }
+    inertedNodes = [];
+    delete document.documentElement.dataset.presentation;
+    if (overview) {
+      if (usedPopover) {
+        usedPopover = false;
+        try {
+          overview.hidePopover?.();
+        } catch (_) {}
+        overview.removeAttribute("popover");
+      }
+      overview.classList.remove("lx-is-fullscreen");
+      overview.removeAttribute("role");
+      overview.removeAttribute("aria-modal");
+      overview.removeAttribute("aria-label");
+      overview.removeAttribute("tabindex");
+      if (savedLabelledBy) {
+        overview.setAttribute("aria-labelledby", savedLabelledBy);
+      }
+      savedLabelledBy = null;
+      if (document.fullscreenElement === overview) {
+        try {
+          document.exitFullscreen?.()?.catch?.(() => {});
+        } catch (_) {}
+      }
+    }
+    window.scrollTo(0, savedScrollY);
+    document.getElementById("lx-present-btn")?.focus?.({ preventScroll: true });
+  };
+
+  const enterFullscreenMode = () => {
+    if (isPresenting) return;
+    const overview = document.querySelector(".lx-concept-overview");
+    if (!overview) return;
+    isPresenting = true;
+    activeOverview = overview;
+    usedNativeFullscreen = false;
+    savedScrollY = window.scrollY;
+    savedLabelledBy = overview.getAttribute("aria-labelledby");
+    hydrateBoothQr(overview);
+    document.documentElement.dataset.presentation = "true";
+    overview.classList.add("lx-is-fullscreen");
+    overview.removeAttribute("aria-labelledby");
+    overview.setAttribute("role", "dialog");
+    overview.setAttribute("aria-modal", "true");
+    overview.setAttribute("aria-label", "LangExtract overview presentation");
+    overview.setAttribute("tabindex", "-1");
+    inertedNodes = [];
+    for (
+      let node = overview;
+      node && node !== document.body;
+      node = node.parentElement
+    ) {
+      const parent = node.parentElement;
+      if (!parent) break;
+      for (const sibling of parent.children) {
+        if (sibling !== node && !sibling.inert) {
+          sibling.inert = true;
+          inertedNodes.push(sibling);
+        }
+      }
+    }
+    overview.focus({ preventScroll: true });
+    let fullscreenPromise = null;
+    try {
+      fullscreenPromise = overview.requestFullscreen?.() || null;
+    } catch (_) {
+      fullscreenPromise = null;
+    }
+    if (fullscreenPromise && typeof fullscreenPromise.then === "function") {
+      fullscreenPromise
+        .then(() => {
+          if (isPresenting && document.fullscreenElement === overview) {
+            usedNativeFullscreen = true;
+          } else if (!isPresenting && document.fullscreenElement === overview) {
+            document.exitFullscreen?.()?.catch?.(() => {});
+          } else {
+            maybePromotePopover(overview);
+          }
+        })
+        .catch(() => {
+          maybePromotePopover(overview);
+        });
+    } else {
+      maybePromotePopover(overview);
+    }
+    requestWakeLock();
+    resetIdleResumeTimer();
+  };
+
+  document.addEventListener("fullscreenchange", () => {
+    if (!isPresenting) return;
+    if (document.fullscreenElement === activeOverview) {
+      usedNativeFullscreen = true;
+      return;
+    }
+    if (usedNativeFullscreen) {
+      usedNativeFullscreen = false;
+      exitFullscreenMode();
+    }
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (isPresenting && !document.hidden) {
+      requestWakeLock();
+    }
+  });
+
+  document.addEventListener("pointerdown", () => {
+    if (isPresenting) resetIdleResumeTimer();
+  });
+
+  window.addEventListener("lx:exit-presentation", () => {
+    exitFullscreenMode();
+  });
+
+  window.addEventListener("lx:presentation-activity", () => {
+    if (isPresenting) resetIdleResumeTimer();
+  });
+
   const jumpTabLabels = {
     "context-size": "Optimized Context",
     "multi-pass": "Multi-pass",
@@ -738,9 +1037,51 @@ html[data-theme="dark"] body {
   };
 
   document.addEventListener("click", (event) => {
+    const presentBtn = event.target?.closest?.("#lx-present-btn");
+    if (presentBtn) {
+      enterFullscreenMode();
+      return;
+    }
+    const exitPresentBtn = event.target?.closest?.("#lx-exit-present-btn");
+    if (exitPresentBtn) {
+      exitFullscreenMode();
+      return;
+    }
     const installCmd = event.target?.closest?.("code.lx-install-cmd");
     if (installCmd) {
-      selectElementText(installCmd);
+      announceInstallSelection(installCmd);
+      return;
+    }
+    const legendChip = event.target?.closest?.(
+      ".lx-legend button.lx-legend-chip[data-class]"
+    );
+    if (legendChip) {
+      const report = legendChip.closest(".lx-report");
+      if (!report) return;
+      const clickedClass = legendChip.dataset.class || "";
+      const nextClass =
+        report.dataset.filterClass === clickedClass ? "" : clickedClass;
+      if (nextClass) {
+        report.dataset.filterClass = nextClass;
+      } else {
+        delete report.dataset.filterClass;
+      }
+      for (const chip of report.querySelectorAll(
+        ".lx-legend button.lx-legend-chip[data-class]"
+      )) {
+        chip.setAttribute(
+          "aria-pressed",
+          String(Boolean(nextClass && chip.dataset.class === nextClass))
+        );
+      }
+      for (const item of report.querySelectorAll(
+        "mark.lx-entity[data-class], .lx-card[data-class]"
+      )) {
+        item.classList.toggle(
+          "lx-is-filtered-out",
+          Boolean(nextClass && item.dataset.class !== nextClass)
+        );
+      }
       return;
     }
     const pillar = event.target?.closest?.("button.lx-pillar[data-jump-tab]");
@@ -781,11 +1122,44 @@ html[data-theme="dark"] body {
   });
 
   document.addEventListener("keydown", (event) => {
+    if (isPresenting) {
+      resetIdleResumeTimer();
+      const api = getConceptApi();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        if (!api?.clearPin?.()) {
+          exitFullscreenMode();
+        }
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        api?.step?.(1);
+        return;
+      }
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        api?.step?.(-1);
+        return;
+      }
+      if (
+        event.key === " " &&
+        !event.target?.closest?.(
+          'button, a, input, textarea, select, [role="button"]'
+        )
+      ) {
+        event.preventDefault();
+        api?.toggle?.();
+        return;
+      }
+      return;
+    }
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     const installCmd = event.target?.closest?.("code.lx-install-cmd");
     if (installCmd && (event.key === "Enter" || event.key === " ")) {
       event.preventDefault();
-      selectElementText(installCmd);
+      announceInstallSelection(installCmd);
       return;
     }
     const card = event.target.closest?.('.lx-card[data-grounded="true"]');
@@ -1254,6 +1628,18 @@ html[data-theme="dark"] .gradio-container.gradio-container .lx-theme-switch butt
   letter-spacing: .12em;
   text-transform: uppercase;
 }
+.lx-concept-tools {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lx-install-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
 .lx-concept-overview .lx-concept-head code.lx-install-cmd {
   display: inline-flex;
   align-items: center;
@@ -1277,6 +1663,246 @@ html[data-theme="dark"] .gradio-container.gradio-container .lx-theme-switch butt
   border-color: var(--lx-blue);
   outline: 2px solid var(--lx-focus-ring);
   outline-offset: 2px;
+}
+.lx-concept-overview .lx-concept-tools span.lx-install-feedback {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 4;
+  color: var(--lx-blue);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.lx-concept-overview .lx-concept-tools button.lx-present-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border: 1px solid var(--lx-line);
+  border-radius: 999px;
+  background: var(--lx-surface);
+  color: var(--lx-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+}
+.lx-concept-overview .lx-concept-tools button.lx-present-btn :is(span, svg, svg *) {
+  color: inherit !important;
+}
+.lx-concept-overview .lx-concept-tools button.lx-present-btn:hover {
+  border-color: var(--lx-blue);
+  background: var(--lx-link-hover);
+  color: var(--lx-blue);
+}
+.lx-concept-overview .lx-concept-tools button.lx-present-btn:focus-visible {
+  border-color: var(--lx-blue);
+  outline: 2px solid var(--lx-focus-ring);
+  outline-offset: 2px;
+}
+.lx-booth-bar,
+.lx-booth-footer {
+  display: none;
+}
+.lx-concept-overview.lx-is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  width: auto;
+  height: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--lx-page-bg);
+  box-shadow: none;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.lx-concept-overview.lx-is-fullscreen:focus {
+  outline: none;
+}
+.lx-concept-overview.lx-is-fullscreen .lx-concept-head,
+.lx-concept-overview.lx-is-fullscreen .lx-summary-strip {
+  display: none;
+}
+.lx-concept-overview.lx-is-fullscreen .lx-booth-bar {
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 28px;
+  border-bottom: 1px solid var(--lx-line);
+  background: var(--lx-surface);
+}
+.lx-booth-brand {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.lx-concept-overview .lx-booth-bar span.lx-booth-wordmark {
+  color: var(--lx-ink);
+  font-size: 18px;
+  font-weight: 850;
+  letter-spacing: -.02em;
+}
+.lx-concept-overview .lx-booth-bar span.lx-booth-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid var(--lx-badge-border);
+  border-radius: 999px;
+  background: var(--lx-badge-bg);
+  color: var(--lx-badge-ink);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.lx-concept-overview .lx-booth-bar button.lx-exit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--lx-line);
+  border-radius: 999px;
+  background: var(--lx-surface-raised);
+  color: var(--lx-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+}
+.lx-concept-overview .lx-booth-bar button.lx-exit-btn :is(span, svg, svg *) {
+  color: inherit !important;
+}
+.lx-concept-overview .lx-booth-bar button.lx-exit-btn:hover {
+  border-color: var(--lx-blue);
+  background: var(--lx-link-hover);
+  color: var(--lx-blue);
+}
+.lx-concept-overview .lx-booth-bar button.lx-exit-btn:focus-visible {
+  border-color: var(--lx-blue);
+  outline: 2px solid var(--lx-focus-ring);
+  outline-offset: 2px;
+}
+.lx-concept-overview.lx-is-fullscreen .lx-concept-shell {
+  grid-row: 2;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 14px 28px;
+  border: 0;
+  border-radius: 0;
+  background: var(--lx-surface-soft);
+  box-shadow: none;
+}
+.lx-concept-overview.lx-is-fullscreen .lx-concept-frame {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+.lx-concept-overview.lx-is-fullscreen .lx-booth-footer {
+  grid-row: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 28px;
+  border-top: 1px solid var(--lx-line);
+  background: var(--lx-surface);
+}
+.lx-booth-meta {
+  display: grid;
+  gap: 6px;
+}
+.lx-concept-overview .lx-booth-footer p.lx-booth-tagline {
+  margin: 0;
+  color: var(--lx-muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.lx-concept-overview .lx-booth-footer p.lx-booth-tagline strong {
+  color: var(--lx-ink);
+}
+.lx-concept-overview .lx-booth-footer p.lx-booth-tagline code {
+  padding: 2px 7px;
+  border: 1px solid var(--lx-line);
+  border-radius: 6px;
+  background: var(--lx-surface-soft);
+  color: var(--lx-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.lx-concept-overview .lx-booth-footer p.lx-booth-keys {
+  margin: 0;
+  color: var(--lx-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.lx-concept-overview .lx-booth-footer p.lx-booth-keys span {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid var(--lx-line);
+  border-radius: 5px;
+  background: var(--lx-surface-soft);
+  color: var(--lx-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 700;
+}
+.lx-booth-qr {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 16px 8px 8px;
+  border: 1px solid var(--lx-line);
+  border-radius: 14px;
+  background: var(--lx-surface-raised);
+}
+.lx-booth-qr[hidden] {
+  display: none;
+}
+.lx-booth-qr-frame {
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  border-radius: 10px;
+  background: #ffffff;
+}
+.lx-booth-qr-frame img {
+  display: block;
+  width: clamp(120px, 18vh, 220px);
+  height: clamp(120px, 18vh, 220px);
+  image-rendering: pixelated;
+}
+.lx-booth-qr-copy {
+  display: grid;
+  gap: 3px;
+}
+.lx-concept-overview .lx-booth-qr-copy strong {
+  color: var(--lx-ink);
+  font-size: 14px;
+  font-weight: 800;
+}
+.lx-concept-overview .lx-booth-qr-copy span {
+  color: var(--lx-blue);
+  font-size: 12.5px;
+  font-weight: 700;
 }
 .lx-concept-shell {
   width: min(100%, 880px);
@@ -1815,6 +2441,37 @@ mark.lx-tone-5 { background: var(--lx-tone-5-bg); box-shadow: inset 0 -3px var(-
 }
 .lx-legend-chip strong {
   color: #172033;
+}
+.lx-legend button.lx-legend-chip {
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.2;
+  color: #172033;
+  cursor: pointer;
+  transition: opacity .15s ease, border-color .15s ease, transform .15s ease;
+}
+.lx-legend button.lx-legend-chip:hover {
+  border-color: rgba(23, 32, 51, .38);
+  transform: translateY(-1px);
+}
+.lx-legend button.lx-legend-chip:focus-visible {
+  outline: 2px solid var(--lx-focus-ring);
+  outline-offset: 2px;
+}
+.lx-report[data-filter-class] .lx-legend button.lx-legend-chip[aria-pressed="false"] {
+  opacity: .68;
+}
+.lx-report[data-filter-class] .lx-legend button.lx-legend-chip[aria-pressed="true"] {
+  border-color: #172033;
+  box-shadow: 0 2px 8px rgba(23, 32, 51, .16);
+}
+.lx-report mark.lx-entity.lx-is-filtered-out:not(.lx-is-linked) {
+  background: transparent;
+  box-shadow: none;
+  color: var(--lx-ink);
+}
+.lx-report .lx-card.lx-is-filtered-out:not(.lx-is-linked):not(:hover):not(:focus-visible) {
+  opacity: .42;
 }
 .lx-cards {
   display: grid;
@@ -3494,6 +4151,11 @@ figure.lx-depth-chart-narrow .lx-depth-zero-label {
   .lx-concept-overview .lx-concept-head code.lx-install-cmd {
     font-size: 11.5px;
   }
+  .lx-concept-overview .lx-concept-tools button.lx-present-btn,
+  .lx-concept-overview .lx-booth-footer p.lx-booth-keys,
+  .lx-booth-qr {
+    display: none;
+  }
   .lx-pillars {
     grid-template-columns: 1fr;
     gap: 8px;
@@ -3764,10 +4426,14 @@ figure.lx-depth-chart-narrow .lx-depth-zero-label {
   .lx-depth-text { scroll-behavior: auto; }
   .lx-hero a.lx-conference-badge:any-link,
   .lx-concept-overview .lx-concept-head code.lx-install-cmd,
+  .lx-concept-overview .lx-concept-tools button.lx-present-btn,
+  .lx-concept-overview .lx-booth-bar button.lx-exit-btn,
+  .lx-legend button.lx-legend-chip,
   .lx-pillars button.lx-pillar,
   .lx-theme-switch button.lx-theme-btn { transition: none; }
   .lx-hero a.lx-conference-badge:hover { transform: none; }
   .lx-pillars button.lx-pillar:hover { transform: none; }
+  .lx-legend button.lx-legend-chip:hover { transform: none; }
   .lx-running-dot,
   .lx-star-count:not([hidden]),
   .lx-pipeline-dot,
@@ -4126,7 +4792,7 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
               <a class="lx-link-primary lx-star" href="https://github.com/google/langextract" target="_blank" rel="noopener noreferrer"><span class="lx-github-label">View on GitHub <span class="lx-github-arrow" aria-hidden="true">↗</span></span><span class="lx-star-count" id="lx-star-count" hidden><span class="lx-star-symbol" aria-hidden="true">★</span><span class="lx-star-number"></span></span></a>
               <a href="https://developers.googleblog.com/en/introducing-langextract-a-gemini-powered-information-extraction-library" target="_blank" rel="noopener noreferrer" aria-label="Google release blog: official LangExtract announcement on the Google Developers Blog">Google release blog <span aria-hidden="true">↗</span></a>
               <a href="https://pypi.org/project/langextract/" target="_blank" rel="noopener noreferrer">PyPI ↗</a>
-              <a class="lx-share-x" href="https://x.com/intent/post?text=Checking%20out%20LangExtract%20with%20%40AkshayGoelMD%20at%20%40GoogleResearch%20Booth%20%23108%20%28%23NeurIPS2026%20Sydney%29%3A%20open-source%20Python%20library%20for%20LLM%20extraction%20with%20exact%20source%20grounding.%0A%0Ahttps%3A%2F%2Fgoogle-langextract.hf.space" target="_blank" rel="noopener noreferrer" aria-label="Share at NeurIPS: post the LangExtract demo on X"><svg class="lx-share-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span>Share at NeurIPS</span><span class="lx-github-arrow" aria-hidden="true">↗</span></a>
+              <a class="lx-share-x" href="https://x.com/intent/post?text=Checking%20out%20LangExtract%20with%20%40AkshayGoelMD%20at%20%40GoogleResearch%20Booth%20%23108%20%28%23NeurIPS2026%20Sydney%29%3A%20open-source%20Python%20library%20for%20LLM%20extraction%20with%20exact%20source%20grounding.%0A%0Ahttps%3A%2F%2Fgoogle-langextract.hf.space%2F%3Fneurips26" target="_blank" rel="noopener noreferrer" aria-label="Share at NeurIPS: post the LangExtract demo on X"><svg class="lx-share-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span>Share at NeurIPS</span><span class="lx-github-arrow" aria-hidden="true">↗</span></a>
             </nav>
           </div>
           <aside class="lx-demo-qr" aria-label="Open this demo on your phone">
@@ -4137,9 +4803,28 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
           </aside>
         </section>
         <section class="lx-concept-overview" aria-labelledby="lx-concept-title">
+          <div class="lx-booth-bar">
+            <div class="lx-booth-brand">
+              <span class="lx-booth-wordmark">LangExtract</span>
+              <span class="lx-booth-badge">NeurIPS 2026 · Google Booth #108</span>
+            </div>
+            <button type="button" class="lx-exit-btn" id="lx-exit-present-btn" aria-label="Exit fullscreen">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              <span>Exit</span>
+            </button>
+          </div>
           <div class="lx-concept-head">
             <h2 class="lx-concept-heading" id="lx-concept-title">Overview</h2>
-            <code class="lx-install-cmd" tabindex="0" role="button" aria-label="pip install langextract: select install command">pip install langextract</code>
+            <div class="lx-concept-tools">
+              <div class="lx-install-wrap">
+                <code class="lx-install-cmd" tabindex="0" role="button" aria-label="pip install langextract: select install command">pip install langextract</code>
+                <span class="lx-install-feedback" role="status" aria-live="polite"></span>
+              </div>
+              <button type="button" class="lx-present-btn" id="lx-present-btn" aria-label="Fullscreen: open overview in booth presentation mode">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+                <span>Fullscreen</span>
+              </button>
+            </div>
           </div>
           <div class="lx-concept-shell">
             <iframe
@@ -4149,6 +4834,19 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
               sandbox="allow-scripts allow-same-origin"
               loading="eager"
             ></iframe>
+          </div>
+          <div class="lx-booth-footer">
+            <div class="lx-booth-meta">
+              <p class="lx-booth-tagline"><strong>Grounded structured extraction</strong> · <code>pip install langextract</code></p>
+              <p class="lx-booth-keys" aria-hidden="true"><span>← →</span> step · <span>Space</span> pause · <span>Esc</span> exit</p>
+            </div>
+            <div class="lx-booth-qr" aria-label="Scan to try live demo">
+              <div class="lx-booth-qr-frame"></div>
+              <div class="lx-booth-qr-copy">
+                <strong>Scan to try live</strong>
+                <span>google-langextract.hf.space</span>
+              </div>
+            </div>
           </div>
           <div class="lx-summary-strip" role="region" aria-label="What LangExtract does">
             <p class="lx-summary-lead"><strong>LangExtract</strong> extracts

@@ -459,15 +459,26 @@ def render_report_html(source: str, records: Iterable[ExtractionRecord]) -> str:
         "</div></header>",
     ]
     if counts:
-        parts.append('<div class="lx-legend" aria-label="Extraction classes">')
+        interactive_legend = len(counts) > 1
+        parts.append(
+            '<div class="lx-legend" role="group" aria-label="Extraction classes">'
+        )
         for extraction_class, count in counts.items():
             tone = tone_by_class[extraction_class]
             label = _plural_class_name(extraction_class, count)
-            parts.append(
-                f'<span class="lx-legend-chip lx-tone-{tone}" data-tone="{tone}" '
-                f'aria-label="{count} {escape(label)}">'
-                f"<strong>{count}</strong> {escape(label)}</span>"
-            )
+            if interactive_legend:
+                parts.append(
+                    f'<button type="button" class="lx-legend-chip lx-tone-{tone}" '
+                    f'data-tone="{tone}" data-class="{escape(extraction_class)}" '
+                    f'aria-pressed="false" aria-label="{count} {escape(label)}">'
+                    f"<strong>{count}</strong> {escape(label)}</button>"
+                )
+            else:
+                parts.append(
+                    f'<span class="lx-legend-chip lx-tone-{tone}" data-tone="{tone}" '
+                    f'aria-label="{count} {escape(label)}">'
+                    f"<strong>{count}</strong> {escape(label)}</span>"
+                )
         parts.append("</div>")
 
     highlighted_html, rendered_indices = _render_highlighted_with_indices(

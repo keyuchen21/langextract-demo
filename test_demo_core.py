@@ -146,7 +146,13 @@ class DemoCoreTest(unittest.TestCase):
         rendered = demo_core.render_report_html(source, records)
 
         self.assertIn('aria-label="Extraction summary"', rendered)
-        self.assertIn('aria-label="2 people"', rendered)
+        self.assertIn('class="lx-legend" role="group"', rendered)
+        self.assertIn(
+            '<button type="button" class="lx-legend-chip lx-tone-0" '
+            'data-tone="0" data-class="person" aria-pressed="false" '
+            'aria-label="2 people">',
+            rendered,
+        )
         self.assertIn("Source grounded", rendered)
         self.assertIn("Not grounded", rendered)
         self.assertIn("role", rendered)
@@ -159,6 +165,52 @@ class DemoCoreTest(unittest.TestCase):
         self.assertEqual(rendered.count('data-record-index="3"'), 1)
         self.assertEqual(rendered.count('data-grounded="true"'), 3)
         self.assertIn('aria-label="person: Maya · role: owner"', rendered)
+
+        single_class = demo_core.render_report_html(source, [records[0]])
+        self.assertIn(
+            '<span class="lx-legend-chip lx-tone-0" data-tone="0" '
+            'aria-label="1 person">',
+            single_class,
+        )
+        self.assertNotIn('<button type="button" class="lx-legend-chip', single_class)
+
+    def test_report_filter_data_class_matches_across_chips_marks_and_cards(self):
+        source = "Alice met Bob at R&D Lab."
+        records = [
+            demo_core.ExtractionRecord(
+                extraction_class='R&D "lead"',
+                extraction_text="Alice",
+                attributes={},
+                start=0,
+                end=5,
+            ),
+            demo_core.ExtractionRecord(
+                extraction_class="site & lab",
+                extraction_text="R&D Lab",
+                attributes={},
+                start=17,
+                end=24,
+            ),
+        ]
+
+        rendered = demo_core.render_report_html(source, records)
+
+        chip_classes = re.findall(
+            r'<button[^>]*class="lx-legend-chip[^"]*"[^>]*data-class="([^"]+)"',
+            rendered,
+        )
+        mark_classes = re.findall(
+            r'<mark[^>]*class="lx-entity[^"]*"[^>]*data-class="([^"]+)"',
+            rendered,
+        )
+        card_classes = re.findall(
+            r'<article[^>]*class="lx-card[^"]*"[^>]*data-class="([^"]+)"',
+            rendered,
+        )
+        expected = ["R&amp;D &quot;lead&quot;", "site &amp; lab"]
+        self.assertEqual(chip_classes, expected)
+        self.assertEqual(mark_classes, expected)
+        self.assertEqual(card_classes, expected)
 
     def test_overlapping_grounded_record_card_is_not_marked_clickable(self):
         source = "Lady Juliet smiled."
@@ -248,6 +300,9 @@ class AppUiContractTest(unittest.TestCase):
             ".lx-hero a.lx-conference-badge:focus-visible {",
             ".lx-theme-switch button.lx-theme-btn:focus-visible {",
             ".lx-concept-overview .lx-concept-head code.lx-install-cmd:focus-visible {",
+            ".lx-concept-overview .lx-concept-tools button.lx-present-btn:focus-visible {",
+            ".lx-concept-overview .lx-booth-bar button.lx-exit-btn:focus-visible {",
+            ".lx-legend button.lx-legend-chip:focus-visible {",
             ".lx-pillars button.lx-pillar:focus-visible {",
         ):
             with self.subTest(focus_rule=focus_rule):
@@ -310,7 +365,11 @@ class AppUiContractTest(unittest.TestCase):
             "Checking out LangExtract with @AkshayGoelMD at @GoogleResearch "
             "Booth #108 (#NeurIPS2026 Sydney): open-source Python library for "
             "LLM extraction with exact source grounding.\n\n"
-            "https://google-langextract.hf.space",
+            "https://google-langextract.hf.space/?neurips26",
+        )
+        self.assertIn(
+            '_SOCIAL_CARD_URL = "https://google-langextract.hf.space/og-card.png"',
+            source,
         )
         social_card_bytes = (
             Path(__file__).with_name("assets") / "langextract-social-card.png"
@@ -547,6 +606,7 @@ class AppUiContractTest(unittest.TestCase):
             "demo_core.py",
             "depth_lab.py",
             "README.md",
+            "assets/langextract-concept.html",
         ):
             with self.subTest(filename=filename):
                 self.assertNotIn("—", (root / filename).read_text())

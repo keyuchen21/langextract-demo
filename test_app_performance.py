@@ -395,16 +395,27 @@ class AppPerformanceTest(unittest.TestCase):
         )
         with TestClient(test_app) as client:
             get_resp = client.get("/", headers={"Accept-Encoding": "identity"})
+            query_resp = client.get(
+                "/?neurips26", headers={"Accept-Encoding": "identity"}
+            )
             head_resp = client.head(
                 "/", headers={"Accept-Encoding": "identity"}
             )
             gzip_resp = client.get("/", headers={"Accept-Encoding": "gzip"})
+            card_get = client.get(
+                "/og-card.png", headers={"Accept-Encoding": "gzip"}
+            )
+            card_head = client.head(
+                "/og-card.png", headers={"Accept-Encoding": "gzip"}
+            )
             other_resp = client.get("/health")
 
         self.assertEqual(get_resp.status_code, 200)
         self.assertEqual(
             int(get_resp.headers["content-length"]), len(get_resp.content)
         )
+        self.assertEqual(query_resp.status_code, 200)
+        self.assertEqual(query_resp.text, get_resp.text)
         self.assertEqual(head_resp.status_code, 200)
         self.assertEqual(head_resp.content, b"")
         self.assertEqual(
@@ -413,6 +424,24 @@ class AppPerformanceTest(unittest.TestCase):
         self.assertEqual(gzip_resp.status_code, 200)
         self.assertEqual(gzip_resp.headers["content-encoding"], "gzip")
         self.assertEqual(gzip_resp.text, get_resp.text)
+        self.assertEqual(card_get.status_code, 200)
+        self.assertEqual(card_get.headers["content-type"], "image/png")
+        self.assertEqual(
+            card_get.headers["cache-control"], "public, max-age=86400"
+        )
+        self.assertNotIn("content-encoding", card_get.headers)
+        self.assertEqual(
+            int(card_get.headers["content-length"]),
+            len(app._SOCIAL_CARD_BYTES),
+        )
+        self.assertEqual(card_get.content, app._SOCIAL_CARD_BYTES)
+        self.assertEqual(card_head.status_code, 200)
+        self.assertEqual(card_head.headers["content-type"], "image/png")
+        self.assertEqual(
+            int(card_head.headers["content-length"]),
+            len(app._SOCIAL_CARD_BYTES),
+        )
+        self.assertEqual(card_head.content, b"")
         self.assertEqual(other_resp.status_code, 200)
         self.assertEqual(other_resp.text, "ok")
 
@@ -711,6 +740,22 @@ class AppPerformanceTest(unittest.TestCase):
         self.assertIn("--model-ink:", concept)
         self.assertIn("--entity-ink:", concept)
         self.assertIn("--lnk-yellow:", concept)
+        self.assertIn("--pulse-blue:", concept)
+        self.assertIn('class="link-pulse" id="pls-med" pathLength="100"', concept)
+        self.assertIn('class="link-pulse" id="pls-cond" pathLength="100"', concept)
+        self.assertIn('class="link-pulse" id="pls-symp" pathLength="100"', concept)
+        self.assertIn(
+            ':root[data-paused="true"] .link-pulse {\n    visibility: hidden;\n  }',
+            concept,
+        )
+        self.assertIn(
+            "stageScale = isFrozen ? Math.min(1, rawScale) : rawScale;",
+            concept,
+        )
+        self.assertIn("window.lxConcept = {", concept)
+        self.assertIn("lx:exit-presentation", concept)
+        self.assertIn("lx:presentation-activity", concept)
+        self.assertNotIn("postMessage", concept)
         self.assertIn("attributeFilter: ['class', 'data-theme']", concept)
         self.assertNotIn("parent.document.querySelector('.dark')", concept)
         self.assertNotIn("subtree: true", concept)
@@ -792,6 +837,58 @@ class AppPerformanceTest(unittest.TestCase):
 
         self.assertIn(
             'column_widths=["128px", "185px", "195px", "96px", "108px"]',
+            source,
+        )
+
+    def test_fullscreen_presentation_and_playground_class_filter_contracts(
+        self,
+    ):
+        source = Path(app.__file__).read_text()
+
+        present_match = re.search(
+            r'<button type="button" class="lx-present-btn" id="lx-present-btn" aria-label="([^"]+)">.*?<span>Fullscreen</span>',
+            source,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(present_match)
+        self.assertTrue(present_match.group(1).startswith("Fullscreen"))
+        exit_match = re.search(
+            r'<button type="button" class="lx-exit-btn" id="lx-exit-present-btn" aria-label="([^"]+)">.*?<span>Exit</span>',
+            source,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(exit_match)
+        self.assertTrue(exit_match.group(1).startswith("Exit"))
+
+        self.assertIn(".lx-concept-overview.lx-is-fullscreen {", source)
+        self.assertIn('overview.setAttribute("role", "dialog")', source)
+        self.assertIn('overview.setAttribute("aria-modal", "true")', source)
+        self.assertIn('overview.removeAttribute("aria-labelledby")', source)
+        self.assertIn("getConceptApi()?.clearPin?.()", source)
+        self.assertIn("sibling.inert = true;", source)
+        self.assertIn("overview.showPopover()", source)
+        self.assertIn("requestFullscreen", source)
+        self.assertIn("wakeLockPending", source)
+        self.assertIn("navigator.wakeLock", source)
+        self.assertIn("idleResumeMs = 45000", source)
+        self.assertIn("hydrateBoothQr(overview)", source)
+        self.assertNotIn('src=""', source)
+        self.assertIn(
+            '<span class="lx-install-feedback" role="status" aria-live="polite"></span>',
+            source,
+        )
+        self.assertIn("Selected · ⌘C / Ctrl+C", source)
+        self.assertIn(".lx-legend button.lx-legend-chip[data-class]", source)
+        self.assertIn(
+            ".lx-report mark.lx-entity.lx-is-filtered-out:not(.lx-is-linked) {\n"
+            "  background: transparent;\n"
+            "  box-shadow: none;\n"
+            "  color: var(--lx-ink);\n"
+            "}",
+            source,
+        )
+        self.assertIn(
+            ".lx-report .lx-card.lx-is-filtered-out:not(.lx-is-linked):not(:hover):not(:focus-visible)",
             source,
         )
 
