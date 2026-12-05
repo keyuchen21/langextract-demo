@@ -49,12 +49,47 @@ from depth_lab import (
 )
 
 
+_LOGGER = logging.getLogger(__name__)
+
+
+def _parse_positive_int_env(
+    name: str,
+    default: int,
+    max_value: int = 1_000,
+) -> int:
+    raw = os.environ.get(name)
+    if raw is None or not raw.strip():
+        return default
+    try:
+        value = int(raw.strip())
+    except ValueError:
+        _LOGGER.warning("Ignoring invalid %s=%r; using %d", name, raw, default)
+        return default
+    if value < 1:
+        _LOGGER.warning(
+            "Ignoring non-positive %s=%d (expected 1..%d); using %d",
+            name,
+            value,
+            max_value,
+            default,
+        )
+        return default
+    if value > max_value:
+        _LOGGER.warning(
+            "Clamping %s=%d to max %d",
+            name,
+            value,
+            max_value,
+        )
+        return max_value
+    return value
+
+
 _MODEL_ID = os.environ.get("MODEL_ID", "gemini-3.5-flash")
-_LIVE_RUNS_PER_HOUR = 8
+_LIVE_RUNS_PER_HOUR = _parse_positive_int_env("LIVE_RUNS_PER_HOUR", 30)
 _RATE_WINDOW_SECONDS = 60 * 60
 _LIVE_TIMEOUT_MS = 30_000
 _MAX_RATE_LIMIT_CLIENTS = 4_096
-_LOGGER = logging.getLogger(__name__)
 _REQUEST_TIMES: defaultdict[str, deque[float]] = defaultdict(deque)
 _RATE_LOCK = threading.Lock()
 _SOCIAL_CARD_BYTES = (
@@ -957,6 +992,19 @@ html[data-presentation="true"] body {
     savedScrollY = window.scrollY;
     savedLabelledBy = overview.getAttribute("aria-labelledby");
     hydrateBoothQr(overview);
+    const currentTheme =
+      document.documentElement.dataset.theme ||
+      (window.matchMedia?.("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light");
+    for (const button of overview.querySelectorAll(
+      ".lx-theme-btn[data-theme-choice]"
+    )) {
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.themeChoice === currentTheme)
+      );
+    }
     document.documentElement.dataset.presentation = "true";
     overview.classList.add("lx-is-fullscreen");
     overview.removeAttribute("aria-labelledby");
@@ -1360,6 +1408,11 @@ html[data-theme="light"] {
   --lx-json-number: #b45309;
   --lx-json-punct: #475569;
   --lx-json-bracket: #5b37e6;
+  --lx-stage-canvas: #eef3fc;
+  --lx-stage-glow-a: rgba(91, 55, 230, .12);
+  --lx-stage-glow-b: rgba(11, 87, 208, .13);
+  --lx-stage-card-border: rgba(180, 198, 226, .85);
+  --lx-stage-card-shadow: 0 22px 60px rgba(15, 23, 42, .10);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -1425,6 +1478,11 @@ html[data-theme="light"] {
     --lx-json-number: #fcd34d;
     --lx-json-punct: #94a3b8;
     --lx-json-bracket: #c4b5fd;
+    --lx-stage-canvas: #070c18;
+    --lx-stage-glow-a: rgba(139, 114, 255, .20);
+    --lx-stage-glow-b: rgba(59, 130, 246, .20);
+    --lx-stage-card-border: rgba(96, 130, 196, .28);
+    --lx-stage-card-shadow: 0 24px 68px rgba(0, 0, 0, .55);
   }
 }
 html[data-theme="dark"] {
@@ -1490,6 +1548,11 @@ html[data-theme="dark"] {
   --lx-json-number: #fcd34d;
   --lx-json-punct: #94a3b8;
   --lx-json-bracket: #c4b5fd;
+  --lx-stage-canvas: #070c18;
+  --lx-stage-glow-a: rgba(139, 114, 255, .20);
+  --lx-stage-glow-b: rgba(59, 130, 246, .20);
+  --lx-stage-card-border: rgba(96, 130, 196, .28);
+  --lx-stage-card-shadow: 0 24px 68px rgba(0, 0, 0, .55);
 }
 html,
 body {
@@ -1785,13 +1848,24 @@ html[data-theme="dark"] .gradio-container.gradio-container .lx-theme-switch butt
   inset: 0;
   z-index: 9999;
   width: auto;
-  height: auto;
+  height: 100dvh;
   max-width: none;
   margin: 0;
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: var(--lx-page-bg);
+  background-color: var(--lx-stage-canvas);
+  background-image:
+    radial-gradient(
+      720px circle at 12% 0%,
+      var(--lx-stage-glow-b),
+      transparent 56%
+    ),
+    radial-gradient(
+      640px circle at 88% 100%,
+      var(--lx-stage-glow-a),
+      transparent 54%
+    );
   box-shadow: none;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -1854,6 +1928,16 @@ html[data-theme="dark"] .gradio-container.gradio-container .lx-theme-switch butt
   letter-spacing: .06em;
   text-transform: uppercase;
 }
+.lx-booth-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.lx-concept-overview .lx-booth-bar .lx-theme-switch {
+  position: static;
+  margin: 0;
+}
 .lx-concept-overview .lx-booth-bar button.lx-exit-btn {
   display: inline-flex;
   align-items: center;
@@ -1887,17 +1971,22 @@ html[data-theme="dark"] .gradio-container.gradio-container .lx-theme-switch butt
 .lx-concept-overview.lx-is-fullscreen .lx-concept-shell {
   grid-row: 2;
   box-sizing: border-box;
-  width: 100%;
-  height: 100%;
+  width: auto;
+  height: auto;
+  aspect-ratio: auto;
   max-width: none;
-  margin: 0;
-  padding: 14px 28px;
-  border: 0;
-  border-radius: 0;
-  background: var(--lx-surface-soft);
-  box-shadow: none;
+  max-height: none;
+  min-height: 0;
+  overflow: hidden;
+  margin: 14px 28px;
+  padding: 10px 18px;
+  border: 1px solid var(--lx-stage-card-border);
+  border-radius: 22px;
+  background-color: var(--lx-surface);
+  box-shadow: var(--lx-stage-card-shadow);
 }
 .lx-concept-overview.lx-is-fullscreen .lx-concept-frame {
+  display: block;
   width: 100%;
   height: 100%;
   aspect-ratio: auto;
@@ -2753,10 +2842,36 @@ span.lx-grounding.lx-ungrounded {
 .lx-empty-state strong {
   color: var(--lx-ink);
 }
-#run-live {
+.lx-run-actions {
+  flex-wrap: nowrap !important;
+  align-items: stretch;
+  gap: 10px;
+}
+#run-live,
+#reset-preset {
   min-height: 46px;
   border-radius: 999px !important;
   font-weight: 750;
+  white-space: nowrap;
+}
+#reset-preset {
+  border: 1px solid var(--lx-link-border);
+  background: var(--lx-link-surface);
+  color: var(--lx-ink);
+}
+#reset-preset:hover:not(:disabled) {
+  border-color: var(--lx-blue);
+  background: var(--lx-link-hover);
+  color: var(--lx-blue);
+}
+#reset-preset:focus-visible {
+  border-color: var(--lx-blue);
+  outline: 2px solid var(--lx-focus-ring);
+  outline-offset: 2px;
+}
+#reset-preset:disabled {
+  opacity: .55;
+  cursor: not-allowed;
 }
 .lx-results [role="tablist"] {
   overflow-x: auto;
@@ -4583,6 +4698,19 @@ figure.lx-depth-chart-narrow .lx-depth-zero-label {
   .lx-chunk-reader .lx-depth-text { height: 470px; }
   .lx-chunk-side > section { padding: 15px; }
 }
+@media (max-width: 520px) {
+  #task-picker > .wrap:not([data-testid="status-tracker"]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  #run-live,
+  #reset-preset {
+    padding-left: 12px;
+    padding-right: 12px;
+    font-size: 13.5px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .lx-depth-text { scroll-behavior: auto; }
   .lx-hero a.lx-conference-badge:any-link,
@@ -4614,6 +4742,10 @@ figure.lx-depth-chart-narrow .lx-depth-zero-label {
     background-image: none;
     -webkit-text-fill-color: CanvasText;
     color: CanvasText;
+  }
+  .lx-concept-overview.lx-is-fullscreen,
+  .lx-concept-overview.lx-is-fullscreen .lx-booth-bar {
+    background-image: none;
   }
 }
 """
@@ -4741,19 +4873,39 @@ def show_failed_status() -> str:
     )
 
 
-def _begin_live_run() -> tuple[str, dict[str, Any]]:
+def _begin_live_run() -> tuple[
+    str,
+    dict[str, Any],
+    dict[str, Any],
+    dict[str, Any],
+]:
     return (
         show_running_status(),
         gr.update(interactive=False, value="Running live extraction…"),
+        gr.update(interactive=False),
+        gr.update(interactive=False),
     )
 
 
-def _reset_run_button() -> dict[str, Any]:
-    return gr.update(interactive=True, value="Run live extraction")
+def _reset_run_button() -> tuple[
+    dict[str, Any],
+    dict[str, Any],
+    dict[str, Any],
+]:
+    return (
+        gr.update(interactive=True, value="Run live extraction"),
+        gr.update(interactive=True),
+        gr.update(interactive=True),
+    )
 
 
-def _fail_live_run() -> tuple[str, dict[str, Any]]:
-    return show_failed_status(), _reset_run_button()
+def _fail_live_run() -> tuple[
+    str,
+    dict[str, Any],
+    dict[str, Any],
+    dict[str, Any],
+]:
+    return show_failed_status(), *_reset_run_button()
 
 
 def _enforce_rate_limit(request: gr.Request | None) -> None:
@@ -4788,8 +4940,10 @@ def _enforce_rate_limit(request: gr.Request | None) -> None:
         while recent and now - recent[0] >= _RATE_WINDOW_SECONDS:
             recent.popleft()
         if len(recent) >= _LIVE_RUNS_PER_HOUR:
+            unit = "extraction" if _LIVE_RUNS_PER_HOUR == 1 else "extractions"
             raise ValueError(
-                "This public demo allows eight live extractions per hour per visitor."
+                f"This public demo allows {_LIVE_RUNS_PER_HOUR} live {unit} "
+                "per hour per visitor."
             )
         recent.append(now)
 
@@ -4972,10 +5126,16 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
               <span class="lx-booth-wordmark">LangExtract</span>
               <span class="lx-booth-badge">NeurIPS 2026 · Google Booth #108</span>
             </div>
-            <button type="button" class="lx-exit-btn" id="lx-exit-present-btn" aria-keyshortcuts="F Escape" aria-label="Exit fullscreen">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-              <span>Exit</span>
-            </button>
+            <div class="lx-booth-actions">
+              <div class="lx-theme-switch" role="group" aria-label="Color theme">
+                <button type="button" class="lx-theme-btn" data-theme-choice="light" aria-label="Light theme" aria-pressed="false"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span>Light</span></button>
+                <button type="button" class="lx-theme-btn" data-theme-choice="dark" aria-label="Dark theme" aria-pressed="false"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span>Dark</span></button>
+              </div>
+              <button type="button" class="lx-exit-btn" id="lx-exit-present-btn" aria-keyshortcuts="F Escape" aria-label="Exit fullscreen">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                <span>Exit</span>
+              </button>
+            </div>
           </div>
           <div class="lx-concept-head">
             <h2 class="lx-concept-heading" id="lx-concept-title">Overview</h2>
@@ -5272,11 +5432,20 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
                             lines=14,
                             buttons=["copy"],
                         )
-                    run_button = gr.Button(
-                        "Run live extraction",
-                        variant="primary",
-                        elem_id="run-live",
-                    )
+                    with gr.Row(elem_classes=["lx-run-actions"]):
+                        run_button = gr.Button(
+                            "Run live extraction",
+                            variant="primary",
+                            elem_id="run-live",
+                            scale=3,
+                        )
+                        reset_button = gr.Button(
+                            "Reset",
+                            variant="secondary",
+                            elem_id="reset-preset",
+                            scale=1,
+                            min_width=96,
+                        )
 
                 with gr.Column(
                     scale=7,
@@ -5325,28 +5494,38 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
         elem_classes=["footer-note"],
     )
 
+    preset_outputs = [
+        source,
+        prompt,
+        example_text,
+        example_json,
+        highlighted,
+        table,
+        structured,
+        code,
+        status,
+    ]
     preset.change(
         fn=load_preset,
         inputs=preset,
-        outputs=[
-            source,
-            prompt,
-            example_text,
-            example_json,
-            highlighted,
-            table,
-            structured,
-            code,
-            status,
-        ],
+        outputs=preset_outputs,
         api_name="load_preset",
         show_progress="hidden",
+    )
+    reset_button.click(
+        fn=load_preset,
+        inputs=preset,
+        outputs=preset_outputs,
+        queue=False,
+        show_progress="hidden",
+        api_name=False,
     )
     run_event = run_button.click(
         fn=_begin_live_run,
         inputs=None,
-        outputs=[status, run_button],
+        outputs=[status, run_button, reset_button, preset],
         queue=False,
+        show_progress="hidden",
         api_name=False,
     )
     live_event = run_event.then(
@@ -5360,15 +5539,17 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
     live_event.success(
         fn=_reset_run_button,
         inputs=None,
-        outputs=run_button,
+        outputs=[run_button, reset_button, preset],
         queue=False,
+        show_progress="hidden",
         api_name=False,
     )
     live_event.failure(
         fn=_fail_live_run,
         inputs=None,
-        outputs=[status, run_button],
+        outputs=[status, run_button, reset_button, preset],
         queue=False,
+        show_progress="hidden",
         api_name=False,
     )
 

@@ -104,6 +104,38 @@ class DemoCoreTest(unittest.TestCase):
         second = demo_core.preset_payload("Literature")
 
         self.assertEqual(first, second)
+        self.assertIn("Clinical note", demo_core.PRESET_NAMES)
+
+        for name in demo_core.PRESET_NAMES:
+            with self.subTest(preset=name):
+                payload = demo_core.preset_payload(name)
+                parsed_examples = demo_core.parse_example_json(
+                    payload.example_text, payload.example_json
+                )
+                self.assertTrue(parsed_examples)
+                self.assertTrue(payload.structured)
+                prev_end = 0
+                for item in payload.structured:
+                    interval = item["char_interval"]
+                    self.assertIsNotNone(interval)
+                    start, end = interval["start_pos"], interval["end_pos"]
+                    self.assertGreaterEqual(start, prev_end)
+                    self.assertEqual(
+                        payload.source[start:end], item["extraction_text"]
+                    )
+                    prev_end = end
+
+        clinical = demo_core.preset_payload("Clinical note")
+        self.assertEqual(len(clinical.structured), 4)
+        self.assertEqual(
+            [item["extraction_class"] for item in clinical.structured],
+            ["medication", "condition", "symptom", "medication"],
+        )
+        self.assertIn(
+            '<button type="button" class="lx-legend-chip',
+            clinical.highlighted_html,
+        )
+
         self.assertIn("Reviewed example", first.status)
         self.assertNotIn("Cached", first.status)
         self.assertGreater(len(first.rows), 0)
@@ -511,7 +543,21 @@ class AppUiContractTest(unittest.TestCase):
         parser.feed(hero_match.group())
         self.assertGreaterEqual(len(parser.controls), 5)
         for tag, visible, aria_label in parser.controls:
-            with self.subTest(tag=tag, visible=visible):
+            with self.subTest(section="hero", tag=tag, visible=visible):
+                self.assertTrue(visible)
+                self.assertIn(visible.casefold(), aria_label.casefold())
+
+        booth_match = re.search(
+            r'<div class="lx-booth-bar">.*?</div>\s*<div class="lx-concept-head">',
+            source,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(booth_match)
+        booth_parser = HeroControlParser()
+        booth_parser.feed(booth_match.group())
+        self.assertGreaterEqual(len(booth_parser.controls), 3)
+        for tag, visible, aria_label in booth_parser.controls:
+            with self.subTest(section="booth-bar", tag=tag, visible=visible):
                 self.assertTrue(visible)
                 self.assertIn(visible.casefold(), aria_label.casefold())
 

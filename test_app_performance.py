@@ -702,6 +702,109 @@ class AppPerformanceTest(unittest.TestCase):
         finally:
             app._REQUEST_TIMES.clear()
 
+    def test_rate_limit_env_parsing_and_dynamic_enforcement(self):
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("LIVE_RUNS_PER_HOUR", None)
+            self.assertEqual(
+                app._parse_positive_int_env("LIVE_RUNS_PER_HOUR", 30), 30
+            )
+        for raw, expected in (
+            ("", 30),
+            ("   ", 30),
+            ("1", 1),
+            (" 30 ", 30),
+            ("12", 12),
+            ("1000", 1000),
+            ("0", 30),
+            ("-5", 30),
+            ("abc", 30),
+            ("30.5", 30),
+            ("1001", 1000),
+        ):
+            with (
+                self.subTest(raw=raw),
+                mock.patch.dict(os.environ, {"LIVE_RUNS_PER_HOUR": raw}),
+            ):
+                self.assertEqual(
+                    app._parse_positive_int_env("LIVE_RUNS_PER_HOUR", 30),
+                    expected,
+                )
+
+        app._REQUEST_TIMES.clear()
+        try:
+            with mock.patch.object(app, "_LIVE_RUNS_PER_HOUR", 2):
+                app._enforce_rate_limit(None)
+                app._enforce_rate_limit(None)
+                with self.assertRaisesRegex(
+                    ValueError, "2 live extractions per hour"
+                ):
+                    app._enforce_rate_limit(None)
+            app._REQUEST_TIMES.clear()
+            with mock.patch.object(app, "_LIVE_RUNS_PER_HOUR", 1):
+                app._enforce_rate_limit(None)
+                with self.assertRaisesRegex(
+                    ValueError, "1 live extraction per hour"
+                ):
+                    app._enforce_rate_limit(None)
+        finally:
+            app._REQUEST_TIMES.clear()
+
+    def test_reset_button_and_race_free_live_run_controls(self):
+        components_by_elem_id = {
+            component.get("props", {}).get("elem_id"): component
+            for component in self.config["components"]
+            if component.get("props", {}).get("elem_id")
+        }
+        reset_comp = components_by_elem_id.get("reset-preset")
+        self.assertIsNotNone(reset_comp)
+        reset_deps = [
+            dep
+            for dep in self.config["dependencies"]
+            if any(
+                target_id == reset_comp["id"] and event == "click"
+                for target_id, event in dep["targets"]
+            )
+        ]
+        self.assertEqual(len(reset_deps), 1)
+        self.assertFalse(reset_deps[0]["queue"])
+        self.assertEqual(reset_deps[0]["show_progress"], "hidden")
+        self.assertIs(app.demo.fns[reset_deps[0]["id"]].fn, app.load_preset)
+
+        begin = app._begin_live_run()
+        self.assertEqual(len(begin), 4)
+        self.assertIsInstance(begin[0], str)
+        for upd in begin[1:]:
+            self.assertIsInstance(upd, dict)
+            self.assertIs(upd["interactive"], False)
+
+        reset = app._reset_run_button()
+        self.assertEqual(len(reset), 3)
+        for upd in reset:
+            self.assertIsInstance(upd, dict)
+            self.assertIs(upd["interactive"], True)
+
+        failed = app._fail_live_run()
+        self.assertEqual(len(failed), 4)
+        self.assertIsInstance(failed[0], str)
+        for upd in failed[1:]:
+            self.assertIsInstance(upd, dict)
+            self.assertIs(upd["interactive"], True)
+
+        deps_by_fn = {
+            app.demo.fns[dep["id"]].fn: dep
+            for dep in self.config["dependencies"]
+            if dep["id"] in app.demo.fns
+        }
+        for fn, expected_outputs in (
+            (app._begin_live_run, 4),
+            (app._reset_run_button, 3),
+            (app._fail_live_run, 4),
+        ):
+            with self.subTest(fn=fn.__name__):
+                dep = deps_by_fn[fn]
+                self.assertEqual(len(dep["outputs"]), expected_outputs)
+                self.assertEqual(dep["show_progress"], "hidden")
+
     def test_reader_tooltips_filters_disclosures_and_sticky_sidebars(self):
         self.assertIn('.lx-depth-mark[data-tip-y="below"]', app._CSS)
         self.assertIn('.lx-depth-mark[data-tip-x="right"]', app._CSS)
@@ -723,7 +826,17 @@ class AppPerformanceTest(unittest.TestCase):
         self.assertIn('id="ctrl-toggle"', concept)
         self.assertIn('id="ctrl-prev"', concept)
         self.assertIn('id="ctrl-next"', concept)
+        self.assertIn('class="stage-dock" id="stage-dock"', concept)
+        self.assertIn('class="mobile-ctrl-bar ctrl-bar"', concept)
         self.assertIn('class="step-nav"', concept)
+        self.assertIn('class="kw kw-med"', concept)
+        self.assertIn('class="kw kw-cond"', concept)
+        self.assertIn('class="kw kw-symp"', concept)
+        self.assertIn('class="ex ex-med"', concept)
+        self.assertIn('class="ex ex-cond"', concept)
+        self.assertIn('class="ex ex-symp"', concept)
+        self.assertIn("--panel-ink:", concept)
+        self.assertIn(':root[data-frozen="true"] .stage-dock', concept)
         self.assertIn('data-pair="med"', concept)
         self.assertIn("stageEl.dataset.focusPair", concept)
         self.assertIn("--panel:", concept)
@@ -867,6 +980,25 @@ class AppPerformanceTest(unittest.TestCase):
         self.assertNotIn("background:", booth_bar_rule)
         self.assertIn("background-color: var(--lx-surface);", booth_bar_rule)
         self.assertIn("background-image: linear-gradient(", booth_bar_rule)
+        fullscreen_rule = source.split(
+            ".lx-concept-overview.lx-is-fullscreen {", 1
+        )[1].split("}", 1)[0]
+        self.assertNotIn("background:", fullscreen_rule)
+        self.assertIn("background-color: var(--lx-stage-canvas);", fullscreen_rule)
+        self.assertIn("background-image:", fullscreen_rule)
+        self.assertIn("height: 100dvh;", fullscreen_rule)
+        self.assertEqual(self.initial_html.count('class="lx-theme-switch"'), 2)
+        self.assertIn("class=\"lx-booth-actions\"", self.initial_html)
+        self.assertIn(
+            ".lx-concept-overview.lx-is-fullscreen,\n"
+            "  .lx-concept-overview.lx-is-fullscreen .lx-booth-bar {\n"
+            "    background-image: none;\n"
+            "  }",
+            source,
+        )
+        self.assertIn(
+            '#task-picker > .wrap:not([data-testid="status-tracker"]) {', source
+        )
         self.assertNotIn("--lx-badge-", source)
         self.assertIn("border: 1px solid var(--lx-conf-border);", source)
         self.assertIn("background: var(--lx-conf-bg);", source)

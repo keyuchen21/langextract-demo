@@ -225,6 +225,61 @@ _PRESETS: dict[str, Preset] = {
             },
         ),
     ),
+    "Clinical note": Preset(
+        source=(
+            "Patient started on lisinopril 40 mg daily for persistent "
+            "hypertension. Reported mild dizziness since Tuesday and takes "
+            "aspirin 81 mg every morning."
+        ),
+        prompt=(
+            "Extract medications, conditions, and symptoms in order of "
+            "appearance. Use exact source text and capture dosage, frequency, "
+            "status, or onset as attributes."
+        ),
+        example_text=(
+            "Started metformin 500 mg twice daily for type 2 diabetes; "
+            "patient noted mild nausea after meals."
+        ),
+        example_extractions=(
+            {
+                "extraction_class": "medication",
+                "extraction_text": "metformin",
+                "attributes": {"dosage": "500 mg", "frequency": "twice daily"},
+            },
+            {
+                "extraction_class": "condition",
+                "extraction_text": "type 2 diabetes",
+                "attributes": {"status": "active"},
+            },
+            {
+                "extraction_class": "symptom",
+                "extraction_text": "mild nausea",
+                "attributes": {"onset": "after meals"},
+            },
+        ),
+        cached_extractions=(
+            {
+                "extraction_class": "medication",
+                "extraction_text": "lisinopril",
+                "attributes": {"dosage": "40 mg", "frequency": "daily"},
+            },
+            {
+                "extraction_class": "condition",
+                "extraction_text": "persistent hypertension",
+                "attributes": {"status": "active"},
+            },
+            {
+                "extraction_class": "symptom",
+                "extraction_text": "mild dizziness",
+                "attributes": {"onset": "Tuesday"},
+            },
+            {
+                "extraction_class": "medication",
+                "extraction_text": "aspirin",
+                "attributes": {"dosage": "81 mg", "frequency": "every morning"},
+            },
+        ),
+    ),
 }
 
 PRESET_NAMES = tuple(_PRESETS)
