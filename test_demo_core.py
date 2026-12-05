@@ -302,6 +302,7 @@ class AppUiContractTest(unittest.TestCase):
             ".lx-concept-overview .lx-concept-head code.lx-install-cmd:focus-visible {",
             ".lx-concept-overview .lx-concept-tools button.lx-present-btn:focus-visible {",
             ".lx-concept-overview .lx-booth-bar button.lx-exit-btn:focus-visible {",
+            ".lx-concept-overview .lx-booth-footer a.lx-booth-github:focus-visible {",
             ".lx-legend button.lx-legend-chip:focus-visible {",
             ".lx-pillars button.lx-pillar:focus-visible {",
         ):

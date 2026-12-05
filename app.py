@@ -459,34 +459,37 @@ html[data-presentation="true"] body {
   const maxAgeMs = 60 * 60 * 1000;
 
   const reveal = (stars, attempt = 0) => {
-    const node = document.getElementById("lx-star-count");
-    if (!node) {
+    const nodes = document.querySelectorAll('[data-star-count="true"]');
+    if (!nodes.length) {
       if (attempt < 40) {
         window.setTimeout(() => reveal(stars, attempt + 1), 250);
       }
       return;
     }
-    const number = node.querySelector(".lx-star-number");
-    if (!number) return;
-    number.textContent = new Intl.NumberFormat(
+    const compact = new Intl.NumberFormat(
       undefined,
       { notation: "compact", maximumFractionDigits: 1 }
     ).format(stars);
     const fullCount = new Intl.NumberFormat().format(stars);
-    node.title = `${fullCount} GitHub stars`;
-    node.setAttribute("aria-label", `${fullCount} GitHub stars`);
-    node.hidden = false;
+    for (const node of nodes) {
+      const number = node.querySelector(".lx-star-number");
+      if (!number) continue;
+      number.textContent = compact;
+      node.title = `${fullCount} GitHub stars`;
+      node.setAttribute("aria-label", `${fullCount} GitHub stars`);
+      node.hidden = false;
+    }
   };
 
+  let staleStars = null;
   try {
     const cached = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
-    if (
-      cached &&
-      Number.isFinite(cached.stars) &&
-      Date.now() - cached.savedAt < maxAgeMs
-    ) {
-      reveal(cached.stars);
-      return;
+    if (cached && Number.isFinite(cached.stars) && cached.stars > 0) {
+      if (Date.now() - cached.savedAt < maxAgeMs) {
+        reveal(cached.stars);
+        return;
+      }
+      staleStars = cached.stars;
     }
   } catch (_) {
     // A blocked or malformed cache should never affect the demo.
@@ -504,7 +507,9 @@ html[data-presentation="true"] body {
     })
     .then((data) => {
       const stars = Number(data.stargazers_count);
-      if (!Number.isFinite(stars)) return;
+      if (!Number.isFinite(stars) || stars <= 0) {
+        throw new Error("Invalid star count");
+      }
       try {
         sessionStorage.setItem(
           cacheKey,
@@ -515,7 +520,9 @@ html[data-presentation="true"] body {
       }
       reveal(stars);
     })
-    .catch(() => {})
+    .catch(() => {
+      if (staleStars !== null) reveal(staleStars);
+    })
     .finally(() => window.clearTimeout(timeout));
 })();
 </script>
@@ -1022,8 +1029,43 @@ html[data-presentation="true"] body {
     if (isPresenting) resetIdleResumeTimer();
   });
 
+  let lastToggleAt = 0;
+  const togglePresentation = () => {
+    const now = performance.now();
+    if (now - lastToggleAt < 400) return;
+    if (isPresenting) {
+      lastToggleAt = now;
+      exitFullscreenMode();
+      return;
+    }
+    const presentBtn = document.getElementById("lx-present-btn");
+    if (!presentBtn || presentBtn.offsetParent === null) return;
+    const overview = document.querySelector(".lx-concept-overview");
+    if (!overview) return;
+    const rect = overview.getBoundingClientRect();
+    if (rect.bottom <= 0 || rect.top >= window.innerHeight) return;
+    lastToggleAt = now;
+    enterFullscreenMode();
+  };
+
+  const isEditableEventTarget = (event) => {
+    const target = event.composedPath?.()[0] || event.target;
+    if (!target || target.nodeType !== 1) return false;
+    if (target.isContentEditable) return true;
+    return Boolean(
+      target.closest?.(
+        'input, textarea, select, [contenteditable], .cm-editor, ' +
+          '[role="textbox"], [role="combobox"], [role="listbox"]'
+      )
+    );
+  };
+
   window.addEventListener("lx:exit-presentation", () => {
     exitFullscreenMode();
+  });
+
+  window.addEventListener("lx:toggle-presentation", () => {
+    togglePresentation();
   });
 
   window.addEventListener("lx:presentation-activity", () => {
@@ -1122,6 +1164,24 @@ html[data-presentation="true"] body {
   });
 
   document.addEventListener("keydown", (event) => {
+    if (
+      !event.defaultPrevented &&
+      !event.repeat &&
+      !event.isComposing &&
+      event.keyCode !== 229 &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      event.key?.toLowerCase() === "f" &&
+      !isEditableEventTarget(event)
+    ) {
+      const wasPresenting = isPresenting;
+      togglePresentation();
+      if (isPresenting !== wasPresenting) {
+        event.preventDefault();
+      }
+      return;
+    }
     if (isPresenting) {
       resetIdleResumeTimer();
       const api = getConceptApi();
@@ -1133,6 +1193,14 @@ html[data-presentation="true"] body {
         return;
       }
       if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const presentingInstall = event.target?.closest?.("code.lx-install-cmd");
+      if (presentingInstall && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        if (!event.repeat) {
+          announceInstallSelection(presentingInstall);
+        }
+        return;
+      }
       if (event.key === "ArrowRight") {
         event.preventDefault();
         api?.step?.(1);
@@ -1640,6 +1708,7 @@ html[data-theme="dark"] .gradio-container.gradio-container .lx-theme-switch butt
   display: inline-flex;
   align-items: center;
 }
+.lx-concept-overview .lx-booth-footer code.lx-install-cmd,
 .lx-concept-overview .lx-concept-head code.lx-install-cmd {
   display: inline-flex;
   align-items: center;
@@ -1656,9 +1725,11 @@ html[data-theme="dark"] .gradio-container.gradio-container .lx-theme-switch butt
   cursor: pointer;
   transition: border-color .15s ease;
 }
+.lx-concept-overview .lx-booth-footer code.lx-install-cmd:hover,
 .lx-concept-overview .lx-concept-head code.lx-install-cmd:hover {
   border-color: var(--lx-blue);
 }
+.lx-concept-overview .lx-booth-footer code.lx-install-cmd:focus-visible,
 .lx-concept-overview .lx-concept-head code.lx-install-cmd:focus-visible {
   border-color: var(--lx-blue);
   outline: 2px solid var(--lx-focus-ring);
@@ -1734,36 +1805,52 @@ html[data-theme="dark"] .gradio-container.gradio-container .lx-theme-switch butt
 }
 .lx-concept-overview.lx-is-fullscreen .lx-booth-bar {
   grid-row: 1;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 28px;
-  border-bottom: 1px solid var(--lx-line);
-  background: var(--lx-surface);
+  padding: 12px 28px;
+  border-bottom: 0;
+  background-color: var(--lx-surface);
+  background-image: linear-gradient(90deg, var(--lx-blue), var(--lx-purple));
+  background-repeat: no-repeat;
+  background-position: bottom;
+  background-size: 100% 2px;
 }
 .lx-booth-brand {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px 14px;
 }
 .lx-concept-overview .lx-booth-bar span.lx-booth-wordmark {
-  color: var(--lx-ink);
-  font-size: 18px;
+  display: inline;
+  padding: 0 .04em .08em;
+  background-image: linear-gradient(
+    120deg,
+    var(--lx-blue) 5%,
+    var(--lx-purple) 82%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  font-size: clamp(28px, 2.8vw, 44px);
   font-weight: 850;
-  letter-spacing: -.02em;
+  letter-spacing: -.035em;
+  line-height: 1.08;
 }
 .lx-concept-overview .lx-booth-bar span.lx-booth-badge {
   display: inline-flex;
   align-items: center;
-  padding: 4px 10px;
-  border: 1px solid var(--lx-badge-border);
+  padding: 5px 12px;
+  border: 1px solid var(--lx-conf-border);
   border-radius: 999px;
-  background: var(--lx-badge-bg);
-  color: var(--lx-badge-ink);
-  font-size: 11px;
-  font-weight: 750;
+  background: var(--lx-conf-bg);
+  color: var(--lx-conf-ink);
+  font-size: 12.5px;
+  font-weight: 800;
   letter-spacing: .06em;
   text-transform: uppercase;
 }
@@ -1771,14 +1858,14 @@ html[data-theme="dark"] .gradio-container.gradio-container .lx-theme-switch butt
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 6px 14px;
+  min-height: 40px;
+  padding: 8px 16px;
   border: 1px solid var(--lx-line);
   border-radius: 999px;
   background: var(--lx-surface-raised);
   color: var(--lx-ink);
   font: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 750;
   line-height: 1.2;
   cursor: pointer;
@@ -1827,31 +1914,99 @@ html[data-theme="dark"] .gradio-container.gradio-container .lx-theme-switch butt
 }
 .lx-booth-meta {
   display: grid;
-  gap: 6px;
+  min-width: 0;
+  gap: 10px;
 }
 .lx-concept-overview .lx-booth-footer p.lx-booth-tagline {
   margin: 0;
-  color: var(--lx-muted);
-  font-size: 14px;
-  line-height: 1.4;
-}
-.lx-concept-overview .lx-booth-footer p.lx-booth-tagline strong {
   color: var(--lx-ink);
+  font-size: clamp(18px, 1.6vw, 26px);
+  font-weight: 800;
+  letter-spacing: -.015em;
+  line-height: 1.25;
 }
-.lx-concept-overview .lx-booth-footer p.lx-booth-tagline code {
-  padding: 2px 7px;
-  border: 1px solid var(--lx-line);
-  border-radius: 6px;
-  background: var(--lx-surface-soft);
-  color: var(--lx-ink);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+.lx-booth-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.lx-concept-overview .lx-booth-footer a.lx-booth-github:link,
+.lx-concept-overview .lx-booth-footer a.lx-booth-github:visited {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 8px 14px 8px 16px;
+  border: 1px solid var(--lx-primary);
+  border-radius: 999px;
+  background: var(--lx-primary);
+  color: #ffffff !important;
+  font-size: clamp(14px, 1.1vw, 17px);
+  font-weight: 750;
+  line-height: 1.2;
+  text-decoration: none !important;
+  white-space: nowrap;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.lx-concept-overview .lx-booth-footer a.lx-booth-github :is(span, svg, svg *) {
+  color: inherit !important;
+}
+.lx-concept-overview .lx-booth-footer a.lx-booth-github:hover {
+  border-color: var(--lx-primary-hover);
+  background: var(--lx-primary-hover);
+  color: #ffffff !important;
+  text-decoration: none !important;
+}
+.lx-concept-overview .lx-booth-footer a.lx-booth-github:active {
+  border-color: var(--lx-primary-hover);
+  background: var(--lx-primary-hover);
+  color: #ffffff !important;
+  text-decoration: none !important;
+}
+.lx-concept-overview .lx-booth-footer a.lx-booth-github:focus-visible {
+  outline: 2px solid var(--lx-focus-ring);
+  outline-offset: 2px;
+  text-decoration: none !important;
+}
+.lx-concept-overview .lx-booth-footer a.lx-booth-github span.lx-booth-star-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .18);
+  color: inherit;
+  font-size: .88em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.lx-concept-overview .lx-booth-footer a.lx-booth-github span.lx-booth-star-count[hidden] {
+  display: none;
+}
+.lx-concept-overview .lx-booth-footer code.lx-install-cmd {
+  min-height: 42px;
+  padding: 8px 15px;
+  font-size: clamp(14px, 1.1vw, 17px);
+  white-space: nowrap;
+}
+.lx-concept-overview .lx-booth-footer span.lx-install-feedback {
+  position: static;
+  margin-left: 8px;
+  color: var(--lx-blue);
   font-size: 12.5px;
-  font-weight: 650;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.lx-concept-overview .lx-booth-footer span.lx-install-feedback:empty {
+  margin-left: 0;
 }
 .lx-concept-overview .lx-booth-footer p.lx-booth-keys {
   margin: 0;
   color: var(--lx-muted);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.4;
 }
 .lx-concept-overview .lx-booth-footer p.lx-booth-keys span {
@@ -1862,10 +2017,11 @@ html[data-theme="dark"] .gradio-container.gradio-container .lx-theme-switch butt
   background: var(--lx-surface-soft);
   color: var(--lx-ink);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
 }
 .lx-booth-qr {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 14px;
@@ -1892,17 +2048,22 @@ html[data-theme="dark"] .gradio-container.gradio-container .lx-theme-switch butt
 }
 .lx-booth-qr-copy {
   display: grid;
-  gap: 3px;
+  gap: 4px;
 }
 .lx-concept-overview .lx-booth-qr-copy strong {
   color: var(--lx-ink);
-  font-size: 14px;
-  font-weight: 800;
+  font-size: clamp(15px, 1.3vw, 19px);
+  font-weight: 850;
 }
 .lx-concept-overview .lx-booth-qr-copy span {
   color: var(--lx-blue);
-  font-size: 12.5px;
-  font-weight: 700;
+  font-size: clamp(13px, 1.1vw, 15.5px);
+  font-weight: 750;
+}
+@media (max-width: 1000px) {
+  .lx-concept-overview .lx-booth-footer p.lx-booth-keys {
+    display: none;
+  }
 }
 .lx-concept-shell {
   width: min(100%, 880px);
@@ -4426,6 +4587,8 @@ figure.lx-depth-chart-narrow .lx-depth-zero-label {
   .lx-depth-text { scroll-behavior: auto; }
   .lx-hero a.lx-conference-badge:any-link,
   .lx-concept-overview .lx-concept-head code.lx-install-cmd,
+  .lx-concept-overview .lx-booth-footer code.lx-install-cmd,
+  .lx-concept-overview .lx-booth-footer a.lx-booth-github:any-link,
   .lx-concept-overview .lx-concept-tools button.lx-present-btn,
   .lx-concept-overview .lx-booth-bar button.lx-exit-btn,
   .lx-legend button.lx-legend-chip,
@@ -4446,10 +4609,11 @@ figure.lx-depth-chart-narrow .lx-depth-zero-label {
   }
 }
 @media (forced-colors: active) {
-  .lx-hero h1 span {
+  .lx-hero h1 span,
+  .lx-concept-overview .lx-booth-bar span.lx-booth-wordmark {
     background-image: none;
-    -webkit-text-fill-color: currentColor;
-    color: currentColor;
+    -webkit-text-fill-color: CanvasText;
+    color: CanvasText;
   }
 }
 """
@@ -4789,7 +4953,7 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
             class="lx-hero-detail"> Define the task, then inspect every
             extraction against its exact source words.</span></p>
             <nav class="lx-links" aria-label="LangExtract resources">
-              <a class="lx-link-primary lx-star" href="https://github.com/google/langextract" target="_blank" rel="noopener noreferrer"><span class="lx-github-label">View on GitHub <span class="lx-github-arrow" aria-hidden="true">↗</span></span><span class="lx-star-count" id="lx-star-count" hidden><span class="lx-star-symbol" aria-hidden="true">★</span><span class="lx-star-number"></span></span></a>
+              <a class="lx-link-primary lx-star" href="https://github.com/google/langextract" target="_blank" rel="noopener noreferrer"><span class="lx-github-label">View on GitHub <span class="lx-github-arrow" aria-hidden="true">↗</span></span><span class="lx-star-count" data-star-count="true" id="lx-star-count" hidden><span class="lx-star-symbol" aria-hidden="true">★</span><span class="lx-star-number"></span></span></a>
               <a href="https://developers.googleblog.com/en/introducing-langextract-a-gemini-powered-information-extraction-library" target="_blank" rel="noopener noreferrer" aria-label="Google release blog: official LangExtract announcement on the Google Developers Blog">Google release blog <span aria-hidden="true">↗</span></a>
               <a href="https://pypi.org/project/langextract/" target="_blank" rel="noopener noreferrer">PyPI ↗</a>
               <a class="lx-share-x" href="https://x.com/intent/post?text=Checking%20out%20LangExtract%20with%20%40AkshayGoelMD%20at%20%40GoogleResearch%20Booth%20%23108%20%28%23NeurIPS2026%20Sydney%29%3A%20open-source%20Python%20library%20for%20LLM%20extraction%20with%20exact%20source%20grounding.%0A%0Ahttps%3A%2F%2Fgoogle-langextract.hf.space%2F%3Fneurips26" target="_blank" rel="noopener noreferrer" aria-label="Share at NeurIPS: post the LangExtract demo on X"><svg class="lx-share-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span>Share at NeurIPS</span><span class="lx-github-arrow" aria-hidden="true">↗</span></a>
@@ -4808,7 +4972,7 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
               <span class="lx-booth-wordmark">LangExtract</span>
               <span class="lx-booth-badge">NeurIPS 2026 · Google Booth #108</span>
             </div>
-            <button type="button" class="lx-exit-btn" id="lx-exit-present-btn" aria-label="Exit fullscreen">
+            <button type="button" class="lx-exit-btn" id="lx-exit-present-btn" aria-keyshortcuts="F Escape" aria-label="Exit fullscreen">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               <span>Exit</span>
             </button>
@@ -4820,7 +4984,7 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
                 <code class="lx-install-cmd" tabindex="0" role="button" aria-label="pip install langextract: select install command">pip install langextract</code>
                 <span class="lx-install-feedback" role="status" aria-live="polite"></span>
               </div>
-              <button type="button" class="lx-present-btn" id="lx-present-btn" aria-label="Fullscreen: open overview in booth presentation mode">
+              <button type="button" class="lx-present-btn" id="lx-present-btn" aria-keyshortcuts="F" title="Open fullscreen presentation (F)" aria-label="Fullscreen: open overview in booth presentation mode">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
                 <span>Fullscreen</span>
               </button>
@@ -4837,10 +5001,21 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
           </div>
           <div class="lx-booth-footer">
             <div class="lx-booth-meta">
-              <p class="lx-booth-tagline"><strong>Grounded structured extraction</strong> · <code>pip install langextract</code></p>
-              <p class="lx-booth-keys" aria-hidden="true"><span>← →</span> step · <span>Space</span> pause · <span>Esc</span> exit</p>
+              <p class="lx-booth-tagline">Grounded structured extraction with exact source spans</p>
+              <div class="lx-booth-pills">
+                <a class="lx-booth-github" href="https://github.com/google/langextract" target="_blank" rel="noopener noreferrer">
+                  <svg class="lx-booth-gh-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.18-.02-2.14-3.2.69-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11.02 11.02 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.66.79.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+                  <span>google/langextract</span>
+                  <span class="lx-star-count lx-booth-star-count" data-star-count="true" hidden><span class="lx-star-symbol" aria-hidden="true">★</span><span class="lx-star-number"></span></span>
+                </a>
+                <div class="lx-install-wrap">
+                  <code class="lx-install-cmd" tabindex="0" role="button" aria-label="pip install langextract: select install command">pip install langextract</code>
+                  <span class="lx-install-feedback" role="status" aria-live="polite"></span>
+                </div>
+              </div>
+              <p class="lx-booth-keys" aria-hidden="true"><span>← →</span> step · <span>Space</span> pause · <span>F / Esc</span> exit</p>
             </div>
-            <div class="lx-booth-qr" aria-label="Scan to try live demo">
+            <div class="lx-booth-qr" role="group" aria-label="Scan to try live demo">
               <div class="lx-booth-qr-frame"></div>
               <div class="lx-booth-qr-copy">
                 <strong>Scan to try live</strong>

@@ -754,6 +754,7 @@ class AppPerformanceTest(unittest.TestCase):
         )
         self.assertIn("window.lxConcept = {", concept)
         self.assertIn("lx:exit-presentation", concept)
+        self.assertIn("lx:toggle-presentation", concept)
         self.assertIn("lx:presentation-activity", concept)
         self.assertNotIn("postMessage", concept)
         self.assertIn("attributeFilter: ['class', 'data-theme']", concept)
@@ -846,19 +847,89 @@ class AppPerformanceTest(unittest.TestCase):
         source = Path(app.__file__).read_text()
 
         present_match = re.search(
-            r'<button type="button" class="lx-present-btn" id="lx-present-btn" aria-label="([^"]+)">.*?<span>Fullscreen</span>',
+            r'<button type="button" class="lx-present-btn" id="lx-present-btn"[^>]*aria-keyshortcuts="F"[^>]*aria-label="([^"]+)">.*?<span>Fullscreen</span>',
             source,
             re.DOTALL,
         )
         self.assertIsNotNone(present_match)
         self.assertTrue(present_match.group(1).startswith("Fullscreen"))
         exit_match = re.search(
-            r'<button type="button" class="lx-exit-btn" id="lx-exit-present-btn" aria-label="([^"]+)">.*?<span>Exit</span>',
+            r'<button type="button" class="lx-exit-btn" id="lx-exit-present-btn"[^>]*aria-keyshortcuts="F Escape"[^>]*aria-label="([^"]+)">.*?<span>Exit</span>',
             source,
             re.DOTALL,
         )
         self.assertIsNotNone(exit_match)
         self.assertTrue(exit_match.group(1).startswith("Exit"))
+
+        booth_bar_rule = source.split(
+            ".lx-concept-overview.lx-is-fullscreen .lx-booth-bar {", 1
+        )[1].split("}", 1)[0]
+        self.assertNotIn("background:", booth_bar_rule)
+        self.assertIn("background-color: var(--lx-surface);", booth_bar_rule)
+        self.assertIn("background-image: linear-gradient(", booth_bar_rule)
+        self.assertNotIn("--lx-badge-", source)
+        self.assertIn("border: 1px solid var(--lx-conf-border);", source)
+        self.assertIn("background: var(--lx-conf-bg);", source)
+        self.assertIn("color: var(--lx-conf-ink);", source)
+        self.assertIn("font-size: clamp(28px, 2.8vw, 44px);", source)
+        self.assertIn(
+            ".lx-hero h1 span,\n  .lx-concept-overview .lx-booth-bar span.lx-booth-wordmark {",
+            source,
+        )
+        self.assertEqual(self.initial_html.count('data-star-count="true"'), 2)
+        self.assertEqual(self.initial_html.count('id="lx-star-count"'), 1)
+        self.assertIn(
+            'document.querySelectorAll(\'[data-star-count="true"]\')', source
+        )
+        self.assertIn("if (staleStars !== null) reveal(staleStars);", source)
+        self.assertIn('throw new Error("Invalid star count");', source)
+        self.assertIn(
+            ".lx-concept-overview .lx-booth-footer a.lx-booth-github:visited",
+            source,
+        )
+        self.assertIn(
+            ".lx-concept-overview .lx-booth-footer a.lx-booth-github :is(span, svg, svg *)",
+            source,
+        )
+        self.assertIn(
+            ".lx-concept-overview .lx-booth-footer a.lx-booth-github span.lx-booth-star-count[hidden]",
+            source,
+        )
+        self.assertIn(
+            ".lx-concept-overview .lx-booth-footer code.lx-install-cmd,\n"
+            ".lx-concept-overview .lx-concept-head code.lx-install-cmd {",
+            source,
+        )
+        self.assertIn(
+            ".lx-concept-overview .lx-booth-footer span.lx-install-feedback {\n"
+            "  position: static;",
+            source,
+        )
+        self.assertIn(
+            ".lx-concept-overview .lx-booth-footer span.lx-install-feedback:empty {\n"
+            "  margin-left: 0;\n"
+            "}",
+            source,
+        )
+        self.assertIn("@media (max-width: 1000px)", source)
+        self.assertIn("togglePresentation()", source)
+        self.assertIn("if (now - lastToggleAt < 400) return;", source)
+        self.assertIn("isEditableEventTarget(event)", source)
+        self.assertIn('window.addEventListener("lx:toggle-presentation"', source)
+        self.assertIn(
+            'if (presentingInstall && (event.key === "Enter" || event.key === " ")) {\n'
+            "        event.preventDefault();\n"
+            "        if (!event.repeat) {\n"
+            "          announceInstallSelection(presentingInstall);\n"
+            "        }\n"
+            "        return;\n"
+            "      }",
+            source,
+        )
+        self.assertLess(
+            source.index("announceInstallSelection(presentingInstall);"),
+            source.index("api?.toggle?.();"),
+        )
 
         self.assertIn(".lx-concept-overview.lx-is-fullscreen {", source)
         self.assertIn('overview.setAttribute("role", "dialog")', source)
