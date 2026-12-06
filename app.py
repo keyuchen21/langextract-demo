@@ -585,22 +585,69 @@ html[data-presentation="true"] body {
     return marksByClass.get(selectedClass) || [];
   };
 
+  let tipMeasureCtx = null;
+  const measureTooltipWidth = (label, tipMax) => {
+    if (!label) return tipMax;
+    try {
+      if (!tipMeasureCtx) {
+        tipMeasureCtx = document.createElement("canvas").getContext("2d");
+      }
+      if (tipMeasureCtx) {
+        tipMeasureCtx.font = "600 12px ui-sans-serif, system-ui, sans-serif";
+        return Math.min(
+          tipMax,
+          Math.ceil(tipMeasureCtx.measureText(label).width) + 22
+        );
+      }
+    } catch (_) {}
+    return tipMax;
+  };
+
   const positionTooltip = (mark) => {
     const container = mark.closest(".lx-depth-text, .lx-document");
     if (!container) return;
-    const markRect = mark.getBoundingClientRect();
+    const rects = mark.getClientRects?.();
+    const firstRect =
+      rects && rects.length ? rects[0] : mark.getBoundingClientRect();
+    const lastRect =
+      rects && rects.length ? rects[rects.length - 1] : firstRect;
     const boxRect = container.getBoundingClientRect();
-    if (markRect.top - boxRect.top < 76) {
+    const innerLeft = boxRect.left + container.clientLeft;
+    const innerW = container.clientWidth || boxRect.width;
+    const innerRight = innerLeft + innerW;
+    if (firstRect.top - boxRect.top < 76) {
       mark.dataset.tipY = "below";
     } else {
       delete mark.dataset.tipY;
     }
-    const spaceRight = boxRect.right - markRect.left;
-    const spaceLeft = markRect.right - boxRect.left;
-    if (spaceRight < 330 && spaceLeft > spaceRight) {
+    const tipMax = Math.min(
+      320,
+      Math.floor(window.innerWidth * 0.78),
+      Math.max(160, Math.floor(innerW - 16))
+    );
+    mark.style.setProperty("--lx-tip-max-w", `${tipMax}px`);
+    const tipW = measureTooltipWidth(
+      mark.getAttribute("aria-label") || "",
+      tipMax
+    );
+    const spaceRight = innerRight - firstRect.left;
+    const spaceLeft = lastRect.right - innerLeft;
+    if (spaceRight >= tipW + 8) {
+      delete mark.dataset.tipX;
+      mark.style.setProperty("--lx-tip-shift", "0px");
+    } else if (spaceLeft >= tipW + 8) {
       mark.dataset.tipX = "right";
+      mark.style.setProperty("--lx-tip-shift", "0px");
     } else {
       delete mark.dataset.tipX;
+      const desiredLeft = Math.max(
+        innerLeft + 8,
+        Math.min(firstRect.left, innerRight - 8 - tipW)
+      );
+      mark.style.setProperty(
+        "--lx-tip-shift",
+        `${Math.round(desiredLeft - firstRect.left)}px`
+      );
     }
   };
 
@@ -1803,12 +1850,23 @@ html[data-theme="dark"] .gradio-container.gradio-container .lx-theme-switch butt
   top: calc(100% + 4px);
   right: 0;
   z-index: 4;
+  padding: 2px 8px;
+  border: 1px solid var(--lx-line);
+  border-radius: 999px;
+  background: var(--lx-surface);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, .10);
   color: var(--lx-blue);
   font-size: 11px;
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
   pointer-events: none;
+}
+.lx-concept-overview .lx-concept-tools span.lx-install-feedback:empty {
+  opacity: 0;
+}
+.lx-nowrap {
+  white-space: nowrap;
 }
 .lx-concept-overview .lx-concept-tools button.lx-present-btn {
   display: inline-flex;
@@ -2260,6 +2318,7 @@ html[data-theme="dark"] .gradio-container.gradio-container .lx-theme-switch butt
 .lx-links a:visited {
   display: inline-flex;
   align-items: center;
+  gap: 5px;
   min-height: 44px;
   padding: 7px 13px;
   border: 1px solid var(--lx-link-border);
@@ -2310,7 +2369,9 @@ html[data-theme="dark"] .gradio-container.gradio-container .lx-theme-switch butt
 .lx-links a.lx-link-primary :is(svg, svg *) {
   color: inherit !important;
 }
-.lx-links .lx-star {
+.lx-links a.lx-star,
+.lx-links a.lx-star:link,
+.lx-links a.lx-star:visited {
   gap: 8px;
   padding-right: 8px;
 }
@@ -2648,8 +2709,9 @@ html[data-theme="dark"] .gradio-container.gradio-container .lx-theme-switch butt
   z-index: 6;
   left: 0;
   bottom: calc(100% + 7px);
+  box-sizing: border-box;
   width: max-content;
-  max-width: min(320px, 78vw);
+  max-width: min(var(--lx-tip-max-w, 320px), 78vw);
   padding: 7px 10px;
   border: 1px solid var(--lx-line);
   border-radius: 9px;
@@ -2662,6 +2724,7 @@ html[data-theme="dark"] .gradio-container.gradio-container .lx-theme-switch butt
   font-weight: 600;
   line-height: 1.4;
   pointer-events: none;
+  transform: translateX(var(--lx-tip-shift, 0px));
   white-space: normal;
 }
 .lx-entity[data-tip-y="below"]:hover::after,
@@ -3316,8 +3379,9 @@ div.form:has(#task-picker) {
   z-index: 5;
   left: 0;
   bottom: calc(100% + 7px);
+  box-sizing: border-box;
   width: max-content;
-  max-width: min(320px, 78vw);
+  max-width: min(var(--lx-tip-max-w, 320px), 78vw);
   padding: 8px 10px;
   border: 1px solid var(--lx-line);
   border-radius: 9px;
@@ -3330,6 +3394,7 @@ div.form:has(#task-picker) {
   font-weight: 600;
   line-height: 1.4;
   pointer-events: none;
+  transform: translateX(var(--lx-tip-shift, 0px));
   white-space: normal;
 }
 .lx-depth-mark[data-tip-y="below"]:focus::after,
@@ -5095,7 +5160,7 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
             <div class="lx-hero-top">
               <div class="lx-eyebrow-group">
                 <p class="lx-eyebrow">Open-source grounded extraction</p>
-                <a class="lx-conference-badge" href="https://research.google/conferences-and-events/google-at-neurips-2026-sydney/" target="_blank" rel="noopener noreferrer" aria-label="NeurIPS 2026 · Google Booth #108: view Google at NeurIPS 2026 Sydney schedule">NeurIPS 2026 · Google Booth #108 <span aria-hidden="true">↗</span></a>
+                <a class="lx-conference-badge" href="https://research.google/conferences-and-events/google-at-neurips-2026-sydney/" target="_blank" rel="noopener noreferrer" aria-label="NeurIPS 2026 · Google Booth #108: view Google at NeurIPS 2026 Sydney schedule">NeurIPS 2026 · Google <span class="lx-nowrap">Booth #108 <span aria-hidden="true">↗</span></span></a>
               </div>
               <div class="lx-theme-switch" role="group" aria-label="Color theme">
                 <button type="button" class="lx-theme-btn" data-theme-choice="light" aria-label="Light theme" aria-pressed="false"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span>Light</span></button>
@@ -5109,7 +5174,7 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
             <nav class="lx-links" aria-label="LangExtract resources">
               <a class="lx-link-primary lx-star" href="https://github.com/google/langextract" target="_blank" rel="noopener noreferrer"><span class="lx-github-label">View on GitHub <span class="lx-github-arrow" aria-hidden="true">↗</span></span><span class="lx-star-count" data-star-count="true" id="lx-star-count" hidden><span class="lx-star-symbol" aria-hidden="true">★</span><span class="lx-star-number"></span></span></a>
               <a href="https://developers.googleblog.com/en/introducing-langextract-a-gemini-powered-information-extraction-library" target="_blank" rel="noopener noreferrer" aria-label="Google release blog: official LangExtract announcement on the Google Developers Blog">Google release blog <span aria-hidden="true">↗</span></a>
-              <a href="https://pypi.org/project/langextract/" target="_blank" rel="noopener noreferrer">PyPI ↗</a>
+              <a href="https://pypi.org/project/langextract/" target="_blank" rel="noopener noreferrer">PyPI <span aria-hidden="true">↗</span></a>
               <a class="lx-share-x" href="https://x.com/intent/post?text=Checking%20out%20LangExtract%20with%20%40AkshayGoelMD%20at%20%40GoogleResearch%20Booth%20%23108%20%28%23NeurIPS2026%20Sydney%29%3A%20open-source%20Python%20library%20for%20LLM%20extraction%20with%20exact%20source%20grounding.%0A%0Ahttps%3A%2F%2Fgoogle-langextract.hf.space%2F%3Fneurips26" target="_blank" rel="noopener noreferrer" aria-label="Share at NeurIPS: post the LangExtract demo on X"><svg class="lx-share-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span>Share at NeurIPS</span><span class="lx-github-arrow" aria-hidden="true">↗</span></a>
             </nav>
           </div>

@@ -359,6 +359,27 @@ class AppUiContractTest(unittest.TestCase):
             source,
         )
         self.assertIn("NeurIPS 2026 · Google Booth #108", source)
+        self.assertIn(
+            'NeurIPS 2026 · Google <span class="lx-nowrap">Booth #108 '
+            '<span aria-hidden="true">↗</span></span>',
+            source,
+        )
+        self.assertIn(".lx-nowrap {\n  white-space: nowrap;\n}", source)
+        self.assertIn('PyPI <span aria-hidden="true">↗</span></a>', source)
+        links_rule = source.split(
+            ".lx-links a,\n.lx-links a:link,\n.lx-links a:visited {", 1
+        )[1].split("}", 1)[0]
+        self.assertIn("gap: 5px;", links_rule)
+        star_rule = source.split(
+            ".lx-links a.lx-star,\n.lx-links a.lx-star:link,\n.lx-links a.lx-star:visited {",
+            1,
+        )[1].split("}", 1)[0]
+        self.assertIn("gap: 8px;", star_rule)
+        share_rule = source.split(
+            ".lx-links a.lx-share-x,\n.lx-links a.lx-share-x:link,\n.lx-links a.lx-share-x:visited {",
+            1,
+        )[1].split("}", 1)[0]
+        self.assertIn("gap: 7px;", share_rule)
         self.assertIn(".lx-hero h1 span", source)
         self.assertIn(
             "Turn unstructured text into source-grounded structured data.",

@@ -49,6 +49,12 @@
     --step-active-bg: #e8f0fe;
     --step-active-border: #93c5fd;
     --step-active-ink: #0b57d0;
+    --m-med-ink: #1d4ed8;
+    --m-med-bg: rgba(29, 78, 216, .11);
+    --m-cond-ink: #9a3412;
+    --m-cond-bg: rgba(180, 83, 9, .12);
+    --m-symp-ink: #be123c;
+    --m-symp-bg: rgba(190, 18, 60, .11);
 
     /* Rotate the loop's cut point so frame 0 lands on the finished wordmark
        instead of raw monospace 21.6s in. Every timeline animation shares the
@@ -81,6 +87,12 @@
       --step-active-bg: rgba(66, 133, 244, .22);
       --step-active-border: rgba(138, 180, 248, .55);
       --step-active-ink: #dbeafe;
+      --m-med-ink: #AECBFA;
+      --m-med-bg: rgba(174, 203, 250, .15);
+      --m-cond-ink: #FDE293;
+      --m-cond-bg: rgba(253, 226, 147, .15);
+      --m-symp-ink: #F6AEA9;
+      --m-symp-bg: rgba(246, 174, 169, .15);
     }
   }
   :root[data-theme="light"] {
@@ -105,6 +117,12 @@
     --step-active-bg: #e8f0fe;
     --step-active-border: #93c5fd;
     --step-active-ink: #0b57d0;
+    --m-med-ink: #1d4ed8;
+    --m-med-bg: rgba(29, 78, 216, .11);
+    --m-cond-ink: #9a3412;
+    --m-cond-bg: rgba(180, 83, 9, .12);
+    --m-symp-ink: #be123c;
+    --m-symp-bg: rgba(190, 18, 60, .11);
   }
   :root[data-theme="dark"] {
     --bg: #151c2b; --card: #1b2435; --ink: #E8EAED;
@@ -128,6 +146,12 @@
     --step-active-bg: rgba(66, 133, 244, .22);
     --step-active-border: rgba(138, 180, 248, .55);
     --step-active-ink: #dbeafe;
+    --m-med-ink: #AECBFA;
+    --m-med-bg: rgba(174, 203, 250, .15);
+    --m-cond-ink: #FDE293;
+    --m-cond-bg: rgba(253, 226, 147, .15);
+    --m-symp-ink: #F6AEA9;
+    --m-symp-bg: rgba(246, 174, 169, .15);
   }
 
   * { box-sizing: border-box; }
@@ -266,12 +290,33 @@
       color: var(--model-ink);
       font-weight: 650;
     }
+    .mobile-copy .mk {
+      padding: 0 4px;
+      border-radius: 4px;
+      font-weight: 650;
+    }
+    .mobile-copy .mk-med {
+      color: var(--m-med-ink);
+      background: var(--m-med-bg);
+    }
+    .mobile-copy .mk-cond {
+      color: var(--m-cond-ink);
+      background: var(--m-cond-bg);
+    }
+    .mobile-copy .mk-symp {
+      color: var(--m-symp-ink);
+      background: var(--m-symp-bg);
+    }
     .mobile-example {
       margin-top: 8px;
       padding-top: 8px;
       border-top: 1px solid var(--hair);
       color: var(--muted);
       font-size: 10px;
+    }
+    .mobile-example .mk-ex-cls {
+      color: var(--m-med-ink);
+      font-weight: 650;
     }
     .mobile-chunks {
       display: grid;
@@ -303,21 +348,28 @@
       place-items: center;
       height: 126px;
     }
-    .mobile-model strong {
-      padding: 16px 34px;
+    .mobile-model > div {
+      display: grid;
+      justify-items: center;
+      gap: 4px;
+      padding: 14px 30px;
       border: 1px solid var(--model-border);
       border-radius: 13px;
-      color: var(--model-ink);
       background: var(--model-bg);
-      font-size: 18px;
       box-shadow: 0 0 0 7px rgba(66, 133, 244, .07);
+    }
+    .mobile-model strong {
+      color: var(--model-ink);
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.1;
     }
     .mobile-model span {
       display: block;
-      margin-top: 8px;
+      margin-top: 0;
       color: var(--model-sub);
       font-family: ui-monospace, monospace;
-      font-size: 10px;
+      font-size: 10.5px;
       text-align: center;
     }
     .mobile-entities {
@@ -729,7 +781,7 @@
     opacity: 0; animation: 25s var(--phase) cubic-bezier(.45,0,.55,1) infinite;
   }
   .fly.ck { background: var(--doc); color: var(--doc-ink) }
-  .fly.pr { background: rgba(66,133,244,.16); color: var(--blue-i); border: 1px solid rgba(66,133,244,.45) }
+  .fly.pr { background: rgba(96,165,250,.28); color: var(--blue-i); border: 1px solid rgba(147,197,253,.75) }
   /* Travel distances target the FULL-STAGE panel (body ≈784px wide), which is
      the only width these chips are ever visible at. */
   .y1 { left: 0; top: 10px;  animation-name: fly1 }
@@ -738,7 +790,7 @@
   .yp { right: 0; top: 66px; animation-name: flyp }
   @keyframes fly1 { 0%,38.40%{opacity:0;transform:none} 39.55%{opacity:1;transform:none} 43.68%,100%{opacity:0;transform:translate(340px,64px) scale(.3)} }
   @keyframes fly2 { 0%,39.36%{opacity:0;transform:none} 40.51%{opacity:1;transform:none} 44.64%,100%{opacity:0;transform:translate(340px,8px) scale(.3)} }
-  @keyframes fly3 { 0%,40.32%{opacity:0;transform:none} 41.47%{opacity:1;transform:none} 45.60%,100%{opacity:0;transform:translate(340px,-48px) scale(.3)} }
+  @keyframes fly3 { 0%,39.84%{opacity:0;transform:none} 40.36%{opacity:1;transform:none} 45.60%,100%{opacity:0;transform:translate(340px,-48px) scale(.3)} }
   @keyframes flyp { 0%,38.88%{opacity:0;transform:none} 40.03%{opacity:1;transform:none} 44.16%,100%{opacity:0;transform:translate(-340px,8px) scale(.3)} }
 
   /* ---- entities: grey when extracted, colour only once grounded ---------- */
@@ -901,23 +953,23 @@
     <div class="mobile-caption"><b>Input text</b> <span>· raw and unprocessed</span></div>
     <div class="mobile-card">
       <div class="mobile-label">Input text</div>
-      <div class="mobile-copy">Patient started on 40mg lisinopril daily.<br>Active problem: hypertension</div>
+      <div class="mobile-copy">Patient started on 40mg lisinopril daily.<br>Active problem: hypertension<br>Symptom: mild dizziness</div>
     </div>
   </div>
   <div class="mobile-scene m2">
     <div class="mobile-caption"><b>Instruction and examples</b></div>
     <div class="mobile-card">
       <div class="mobile-label">Prompt</div>
-      <div class="mobile-copy">Extract <strong>medications</strong>, <strong>conditions</strong>, and symptoms.</div>
-      <div class="mobile-example">“aspirin 81mg” → medication · dosage</div>
+      <div class="mobile-copy">Extract <strong class="mk mk-med">medications</strong>, <strong class="mk mk-cond">conditions</strong>, and <strong class="mk mk-symp">symptoms</strong>.</div>
+      <div class="mobile-example">“aspirin 81mg” → <span class="mk-ex-cls">medication</span> · dosage</div>
     </div>
   </div>
   <div class="mobile-scene m3">
     <div class="mobile-caption"><b>Chunk the input</b> <span>· overlapping windows</span></div>
     <div class="mobile-card mobile-chunks">
-      <div class="mobile-chunk"><i></i>chunk 1 <span>chars 0–64</span></div>
-      <div class="mobile-chunk"><i></i>chunk 2 <span>chars 48–112</span></div>
-      <div class="mobile-chunk"><i></i>chunk 3 <span>chars 96–155</span></div>
+      <div class="mobile-chunk"><i></i>chunk 1 <span>chars 0–41</span></div>
+      <div class="mobile-chunk"><i></i>chunk 2 <span>chars 24–70</span></div>
+      <div class="mobile-chunk"><i></i>chunk 3 <span>chars 58–94</span></div>
     </div>
   </div>
   <div class="mobile-scene m4">
@@ -1158,7 +1210,7 @@
     }
   }
 
-  const BEATS = [1.2, 4.2, 8.5, 10.6, 14.6, 19.5];
+  const BEATS = [1.2, 4.2, 8.5, 10.1, 14.6, 19.5];
   const BEAT_ENDS = [2.6, 6.4, 9.2, 13.0, 15.6, 21.6];
   const stageEl = document.getElementById('stage');
   const stageDock = document.getElementById('stage-dock');

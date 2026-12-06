@@ -808,6 +808,23 @@ class AppPerformanceTest(unittest.TestCase):
     def test_reader_tooltips_filters_disclosures_and_sticky_sidebars(self):
         self.assertIn('.lx-depth-mark[data-tip-y="below"]', app._CSS)
         self.assertIn('.lx-depth-mark[data-tip-x="right"]', app._CSS)
+        for tooltip_rule in (
+            ".lx-entity:hover::after,\n.lx-entity:focus::after {",
+            ".lx-depth-mark:focus::after,\n.lx-depth-mark:hover::after {",
+        ):
+            with self.subTest(tooltip_rule=tooltip_rule):
+                block = app._CSS.split(tooltip_rule, 1)[1].split("}", 1)[0]
+                self.assertIn("box-sizing: border-box;", block)
+                self.assertIn(
+                    "max-width: min(var(--lx-tip-max-w, 320px), 78vw);", block
+                )
+                self.assertIn(
+                    "transform: translateX(var(--lx-tip-shift, 0px));", block
+                )
+        self.assertIn("measureTooltipWidth", app._STAR_SCRIPT)
+        self.assertIn("mark.getClientRects", app._STAR_SCRIPT)
+        self.assertIn("--lx-tip-max-w", app._STAR_SCRIPT)
+        self.assertIn("--lx-tip-shift", app._STAR_SCRIPT)
         self.assertIn("border-color: transparent !important;", app._CSS)
         self.assertIn("contain: layout style;", app._CSS)
         self.assertIn(".lx-method[open] > summary::after", app._CSS)
@@ -836,6 +853,29 @@ class AppPerformanceTest(unittest.TestCase):
         self.assertIn('class="ex ex-cond"', concept)
         self.assertIn('class="ex ex-symp"', concept)
         self.assertIn("--panel-ink:", concept)
+        self.assertIn("--m-med-ink:", concept)
+        self.assertIn("--m-cond-ink:", concept)
+        self.assertIn("--m-symp-ink:", concept)
+        self.assertIn('class="mk mk-med"', concept)
+        self.assertIn('class="mk mk-cond"', concept)
+        self.assertIn('class="mk mk-symp"', concept)
+        mobile_model_box = concept.split(".mobile-model > div {", 1)[1].split(
+            "}", 1
+        )[0]
+        self.assertIn("border: 1px solid var(--model-border);", mobile_model_box)
+        mobile_model_strong = concept.split(".mobile-model strong {", 1)[
+            1
+        ].split("}", 1)[0]
+        self.assertNotIn("border:", mobile_model_strong)
+        self.assertNotIn("padding:", mobile_model_strong)
+        self.assertIn(
+            "<div><strong>LLM</strong><span>parallel passes</span></div>",
+            concept,
+        )
+        self.assertIn(
+            "const BEATS = [1.2, 4.2, 8.5, 10.1, 14.6, 19.5];", concept
+        )
+        self.assertIn("@keyframes fly3 { 0%,39.84%", concept)
         self.assertIn(':root[data-frozen="true"] .stage-dock', concept)
         self.assertIn('data-pair="med"', concept)
         self.assertIn("stageEl.dataset.focusPair", concept)
@@ -915,6 +955,27 @@ class AppPerformanceTest(unittest.TestCase):
             [mobile_plain[start:end] for start, end in mobile_spans],
             ["lisinopril", "hypertension", "mild dizziness"],
         )
+
+        m1_doc = re.search(
+            r'<div class="mobile-scene m1">.*?<div class="mobile-copy">(.*?)</div>',
+            concept,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(m1_doc)
+        self.assertEqual(plain_text(m1_doc.group(1)), mobile_plain)
+
+        m3_doc = re.search(
+            r'<div class="mobile-scene m3">(.*?)</div>\s*<div class="mobile-scene m4">',
+            concept,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(m3_doc)
+        m3_ranges = [
+            (int(start), int(end))
+            for start, end in re.findall(r"chars (\d+)–(\d+)", m3_doc.group(1))
+        ]
+        self.assertEqual(m3_ranges, [(0, 41), (24, 70), (58, 94)])
+        self.assertEqual(m3_ranges[-1][1], len(mobile_plain))
 
     def test_overview_summary_strip_and_jump_pillars_preserve_contracts(self):
         source = Path(app.__file__).read_text()
@@ -1035,6 +1096,12 @@ class AppPerformanceTest(unittest.TestCase):
         self.assertIn(
             ".lx-concept-overview .lx-booth-footer span.lx-install-feedback {\n"
             "  position: static;",
+            source,
+        )
+        self.assertIn(
+            ".lx-concept-overview .lx-concept-tools span.lx-install-feedback:empty {\n"
+            "  opacity: 0;\n"
+            "}",
             source,
         )
         self.assertIn(
