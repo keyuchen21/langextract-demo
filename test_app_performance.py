@@ -1060,6 +1060,32 @@ class AppPerformanceTest(unittest.TestCase):
         self.assertIn(
             '#task-picker > .wrap:not([data-testid="status-tracker"]) {', source
         )
+        short_viewport_block = source.split("@media (max-height: 540px) {", 1)[
+            1
+        ].split("@media (max-width: 520px)", 1)[0]
+        self.assertIn(
+            ".lx-concept-overview .lx-concept-tools button.lx-present-btn,",
+            short_viewport_block,
+        )
+        self.assertIn(".lx-booth-qr {", short_viewport_block)
+        self.assertIn("display: none;", short_viewport_block)
+        self.assertIn(
+            'window.matchMedia?.("(max-width: 720px), (max-height: 540px)").matches',
+            source,
+        )
+        self.assertIn("const clearReportFilters = () => {", source)
+        self.assertIn("delete report.dataset.filterClass;", source)
+        self.assertIn("setLinkedReportItem(report, null);", source)
+        self.assertIn('chip.setAttribute("aria-pressed", "false");', source)
+        self.assertIn('item.classList.remove("lx-is-filtered-out");', source)
+        self.assertIn(
+            'const resetBtn = event.target?.closest?.("#reset-preset");\n'
+            "    if (resetBtn) {\n"
+            "      if (!resetBtn.disabled) clearReportFilters();\n"
+            "      return;\n"
+            "    }",
+            source,
+        )
         self.assertNotIn("--lx-badge-", source)
         self.assertIn("border: 1px solid var(--lx-conf-border);", source)
         self.assertIn("background: var(--lx-conf-bg);", source)

@@ -1031,6 +1031,11 @@ html[data-presentation="true"] body {
 
   const enterFullscreenMode = () => {
     if (isPresenting) return;
+    if (
+      window.matchMedia?.("(max-width: 720px), (max-height: 540px)").matches
+    ) {
+      return;
+    }
     const overview = document.querySelector(".lx-concept-overview");
     if (!overview) return;
     isPresenting = true;
@@ -1173,6 +1178,21 @@ html[data-presentation="true"] body {
     examples: "Playground",
   };
 
+  const clearReportFilters = () => {
+    for (const report of document.querySelectorAll(".lx-report")) {
+      delete report.dataset.filterClass;
+      setLinkedReportItem(report, null);
+      for (const chip of report.querySelectorAll(
+        ".lx-legend button.lx-legend-chip[data-class]"
+      )) {
+        chip.setAttribute("aria-pressed", "false");
+      }
+      for (const item of report.querySelectorAll(".lx-is-filtered-out")) {
+        item.classList.remove("lx-is-filtered-out");
+      }
+    }
+  };
+
   document.addEventListener("click", (event) => {
     const presentBtn = event.target?.closest?.("#lx-present-btn");
     if (presentBtn) {
@@ -1182,6 +1202,11 @@ html[data-presentation="true"] body {
     const exitPresentBtn = event.target?.closest?.("#lx-exit-present-btn");
     if (exitPresentBtn) {
       exitFullscreenMode();
+      return;
+    }
+    const resetBtn = event.target?.closest?.("#reset-preset");
+    if (resetBtn) {
+      if (!resetBtn.disabled) clearReportFilters();
       return;
     }
     const installCmd = event.target?.closest?.("code.lx-install-cmd");
@@ -4762,6 +4787,13 @@ figure.lx-depth-chart-narrow .lx-depth-zero-label {
   }
   .lx-chunk-reader .lx-depth-text { height: 470px; }
   .lx-chunk-side > section { padding: 15px; }
+}
+@media (max-height: 540px) {
+  .lx-concept-overview .lx-concept-tools button.lx-present-btn,
+  .lx-concept-overview .lx-booth-footer p.lx-booth-keys,
+  .lx-booth-qr {
+    display: none;
+  }
 }
 @media (max-width: 520px) {
   #task-picker > .wrap:not([data-testid="status-tracker"]) {
