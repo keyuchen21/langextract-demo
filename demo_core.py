@@ -539,6 +539,13 @@ def render_report_html(source: str, records: Iterable[ExtractionRecord]) -> str:
     highlighted_html, rendered_indices = _render_highlighted_with_indices(
         source, records
     )
+    if rendered_indices:
+        hint = (
+            "Filter by class chip, or select a card to jump to its source span."
+            if len(counts) > 1
+            else "Select a card to jump to its source span."
+        )
+        parts.append(f'<p class="lx-report-hint">{hint}</p>')
     parts.append(highlighted_html)
     if not records:
         parts.extend(

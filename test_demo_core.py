@@ -197,6 +197,11 @@ class DemoCoreTest(unittest.TestCase):
         self.assertEqual(rendered.count('data-record-index="3"'), 1)
         self.assertEqual(rendered.count('data-grounded="true"'), 3)
         self.assertIn('aria-label="person: Maya · role: owner"', rendered)
+        self.assertIn(
+            '<p class="lx-report-hint">Filter by class chip, or select a card '
+            'to jump to its source span.</p><div class="lx-document">',
+            rendered,
+        )
 
         single_class = demo_core.render_report_html(source, [records[0]])
         self.assertIn(
@@ -204,7 +209,15 @@ class DemoCoreTest(unittest.TestCase):
             'aria-label="1 person">',
             single_class,
         )
+        self.assertIn(
+            '<p class="lx-report-hint">Select a card to jump to its source '
+            'span.</p><div class="lx-document">',
+            single_class,
+        )
         self.assertNotIn('<button type="button" class="lx-legend-chip', single_class)
+
+        ungrounded_only = demo_core.render_report_html(source, [records[3]])
+        self.assertNotIn("lx-report-hint", ungrounded_only)
 
     def test_report_filter_data_class_matches_across_chips_marks_and_cards(self):
         source = "Alice met Bob at R&D Lab."

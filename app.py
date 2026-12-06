@@ -787,13 +787,39 @@ html[data-presentation="true"] body {
     }
   };
 
+  const spotlightState = new WeakMap();
+
+  const clearSpotlight = (report) => {
+    if (!report) return;
+    const prev = spotlightState.get(report);
+    if (!prev) return;
+    window.clearTimeout(prev.timer);
+    prev.mark.removeEventListener("animationend", prev.onEnd);
+    prev.mark.classList.remove("lx-is-spotlight");
+    spotlightState.delete(report);
+  };
+
   const activateReportCard = (card) => {
     const report = card.closest(".lx-report");
     const mark = report?.querySelector(
       `.lx-entity[data-record-index="${card.dataset.recordIndex}"]`
     );
     if (!mark) return;
+    clearSpotlight(report);
     setLinkedReportItem(report, card.dataset.recordIndex);
+    void mark.offsetWidth;
+    mark.classList.add("lx-is-spotlight");
+    const onEnd = (event) => {
+      if (
+        event.target === mark &&
+        event.animationName === "lx-entity-spotlight"
+      ) {
+        clearSpotlight(report);
+      }
+    };
+    mark.addEventListener("animationend", onEnd);
+    const timer = window.setTimeout(() => clearSpotlight(report), 650);
+    spotlightState.set(report, { mark, timer, onEnd });
     positionTooltip(mark);
     mark.focus({ preventScroll: false });
   };
@@ -1180,6 +1206,7 @@ html[data-presentation="true"] body {
 
   const clearReportFilters = () => {
     for (const report of document.querySelectorAll(".lx-report")) {
+      clearSpotlight(report);
       delete report.dataset.filterClass;
       setLinkedReportItem(report, null);
       for (const chip of report.querySelectorAll(
@@ -2768,12 +2795,28 @@ html[data-theme="dark"] .gradio-container.gradio-container .lx-theme-switch butt
 .lx-tone-3 { background: #fef3c7; }
 .lx-tone-4 { background: #ffe4e6; }
 .lx-tone-5 { background: #cffafe; }
-mark.lx-tone-0 { background: var(--lx-tone-0-bg); box-shadow: inset 0 -3px var(--lx-tone-0-accent); }
-mark.lx-tone-1 { background: var(--lx-tone-1-bg); box-shadow: inset 0 -3px var(--lx-tone-1-accent); }
-mark.lx-tone-2 { background: var(--lx-tone-2-bg); box-shadow: inset 0 -3px var(--lx-tone-2-accent); }
-mark.lx-tone-3 { background: var(--lx-tone-3-bg); box-shadow: inset 0 -3px var(--lx-tone-3-accent); }
-mark.lx-tone-4 { background: var(--lx-tone-4-bg); box-shadow: inset 0 -3px var(--lx-tone-4-accent); }
-mark.lx-tone-5 { background: var(--lx-tone-5-bg); box-shadow: inset 0 -3px var(--lx-tone-5-accent); }
+mark.lx-tone-0 { --lx-mark-accent: var(--lx-tone-0-accent); background: var(--lx-tone-0-bg); box-shadow: inset 0 -3px var(--lx-mark-accent); }
+mark.lx-tone-1 { --lx-mark-accent: var(--lx-tone-1-accent); background: var(--lx-tone-1-bg); box-shadow: inset 0 -3px var(--lx-mark-accent); }
+mark.lx-tone-2 { --lx-mark-accent: var(--lx-tone-2-accent); background: var(--lx-tone-2-bg); box-shadow: inset 0 -3px var(--lx-mark-accent); }
+mark.lx-tone-3 { --lx-mark-accent: var(--lx-tone-3-accent); background: var(--lx-tone-3-bg); box-shadow: inset 0 -3px var(--lx-mark-accent); }
+mark.lx-tone-4 { --lx-mark-accent: var(--lx-tone-4-accent); background: var(--lx-tone-4-bg); box-shadow: inset 0 -3px var(--lx-mark-accent); }
+mark.lx-tone-5 { --lx-mark-accent: var(--lx-tone-5-accent); background: var(--lx-tone-5-bg); box-shadow: inset 0 -3px var(--lx-mark-accent); }
+.lx-results .lx-report p.lx-report-hint {
+  margin: 0 0 10px;
+  color: var(--lx-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+@keyframes lx-entity-spotlight {
+  35% {
+    box-shadow:
+      inset 0 -3px var(--lx-mark-accent, var(--lx-blue)),
+      0 0 0 6px var(--lx-running-halo);
+  }
+}
+.lx-report mark.lx-entity.lx-is-spotlight {
+  animation: lx-entity-spotlight .52s ease-out 1;
+}
 .lx-legend-chip {
   color: #172033;
 }
@@ -4831,6 +4874,12 @@ figure.lx-depth-chart-narrow .lx-depth-zero-label {
   .lx-pipeline-dot {
     left: calc(50% - 3px);
     opacity: 1;
+  }
+  .lx-report mark.lx-entity.lx-is-spotlight {
+    animation: none;
+    box-shadow:
+      inset 0 -3px var(--lx-mark-accent, var(--lx-blue)),
+      0 0 0 2px var(--lx-focus-ring);
   }
 }
 @media (forced-colors: active) {

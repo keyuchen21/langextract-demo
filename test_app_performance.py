@@ -876,6 +876,24 @@ class AppPerformanceTest(unittest.TestCase):
             "const BEATS = [1.2, 4.2, 8.5, 10.1, 14.6, 19.5];", concept
         )
         self.assertIn("@keyframes fly3 { 0%,39.84%", concept)
+        self.assertIn('<div class="slice sl1" aria-hidden="true"></div>', concept)
+        self.assertIn('<div class="slice sl2" aria-hidden="true"></div>', concept)
+        self.assertIn('<div class="slice sl3" aria-hidden="true"></div>', concept)
+        self.assertIn("@keyframes sl1 { 0%,29.50%", concept)
+        self.assertIn("@keyframes sl2 { 0%,30.20%", concept)
+        self.assertIn("@keyframes sl3 { 0%,31.30%", concept)
+        self.assertIn("@keyframes tp1 { 0%,75.3%", concept)
+        self.assertIn("@keyframes tp2 { 0%,78.3%", concept)
+        self.assertIn("@keyframes tp3 { 0%,81.3%", concept)
+        self.assertIn(
+            ':root[data-paused="true"] .tok,\n'
+            '  :root[data-frozen="true"] .tok,\n'
+            '  #stage[data-focus-pair] .tok {\n'
+            "    box-shadow: none !important;\n"
+            "  }",
+            concept,
+        )
+        self.assertIn(".tok {\n      box-shadow: none !important;\n    }", concept)
         self.assertIn(':root[data-frozen="true"] .stage-dock', concept)
         self.assertIn('data-pair="med"', concept)
         self.assertIn("stageEl.dataset.focusPair", concept)
@@ -1074,6 +1092,29 @@ class AppPerformanceTest(unittest.TestCase):
             source,
         )
         self.assertIn("const clearReportFilters = () => {", source)
+        self.assertIn("const clearSpotlight = (report) => {", source)
+        self.assertIn("const spotlightState = new WeakMap();", source)
+        self.assertIn("clearSpotlight(report);", source)
+        self.assertIn(".lx-results .lx-report p.lx-report-hint {", source)
+        self.assertIn("@keyframes lx-entity-spotlight {", source)
+        self.assertIn(
+            ".lx-report mark.lx-entity.lx-is-spotlight {\n"
+            "  animation: lx-entity-spotlight .52s ease-out 1;\n"
+            "}",
+            source,
+        )
+        reduced_motion_block = source.split(
+            "@media (prefers-reduced-motion: reduce) {", 1
+        )[1].split("@media (forced-colors: active)", 1)[0]
+        self.assertIn(
+            ".lx-report mark.lx-entity.lx-is-spotlight {\n"
+            "    animation: none;\n"
+            "    box-shadow:\n"
+            "      inset 0 -3px var(--lx-mark-accent, var(--lx-blue)),\n"
+            "      0 0 0 2px var(--lx-focus-ring);\n"
+            "  }",
+            reduced_motion_block,
+        )
         self.assertIn("delete report.dataset.filterClass;", source)
         self.assertIn("setLinkedReportItem(report, null);", source)
         self.assertIn('chip.setAttribute("aria-pressed", "false");', source)

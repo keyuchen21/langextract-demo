@@ -584,9 +584,17 @@
   :root[data-frozen="true"] .link-pulse {
     display: none;
   }
+  :root[data-paused="true"] .tok,
+  :root[data-frozen="true"] .tok,
+  #stage[data-focus-pair] .tok {
+    box-shadow: none !important;
+  }
   @media (prefers-reduced-motion: reduce) {
     .link-pulse {
       display: none;
+    }
+    .tok {
+      box-shadow: none !important;
     }
     :root:not([data-paused="false"]) .stage *,
     :root:not([data-paused="false"]) .stage *::before,
@@ -657,21 +665,57 @@
     62.4%,86.4%{opacity:1;transform:none}
     89.76%,100%{opacity:0;transform:translateY(-6px)}
   }
+  .doc .lbl,
+  .doc .txt {
+    position: relative;
+    z-index: 1;
+  }
   .lbl { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--doc-lbl); }
   .txt {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 15px; line-height: 30px; color: var(--doc-ink); margin-top: 12px;
   }
-  .tok { border-radius: 4px; padding: 2px 2px; animation: 25s var(--phase) infinite; }
-  #tok-med{--hl:var(--blue-i);   animation-name: t1}
-  #tok-cond{--hl:var(--yellow-i);animation-name: t2}
-  #tok-symp{--hl:var(--red-i);   animation-name: t3}
+  .tok { border-radius: 4px; padding: 2px 2px; animation: 25s var(--phase) infinite, 25s var(--phase) infinite; }
+  #tok-med{--hl:var(--blue-i);   --ring:var(--tok-ring-blue);   animation-name: t1, tp1}
+  #tok-cond{--hl:var(--yellow-i);--ring:var(--tok-ring-yellow); animation-name: t2, tp2}
+  #tok-symp{--hl:var(--red-i);   --ring:var(--tok-ring-red);    animation-name: t3, tp3}
   @keyframes t1 { 0%,68.64%{background:transparent} 69.60%,84.48%{background:var(--hl)} 87.36%,100%{background:transparent} }
   @keyframes t2 { 0%,69.60%{background:transparent} 70.56%,84.48%{background:var(--hl)} 87.36%,100%{background:transparent} }
   @keyframes t3 { 0%,70.56%{background:transparent} 71.52%,84.48%{background:var(--hl)} 87.36%,100%{background:transparent} }
+  @keyframes tp1 { 0%,75.3%{box-shadow:0 0 0 0 transparent} 75.9%{box-shadow:0 0 0 2.5px var(--ring)} 77.2%,100%{box-shadow:0 0 0 0 transparent} }
+  @keyframes tp2 { 0%,78.3%{box-shadow:0 0 0 0 transparent} 78.9%{box-shadow:0 0 0 2.5px var(--ring)} 80.2%,100%{box-shadow:0 0 0 0 transparent} }
+  @keyframes tp3 { 0%,81.3%{box-shadow:0 0 0 0 transparent} 81.9%{box-shadow:0 0 0 2.5px var(--ring)} 83.2%,100%{box-shadow:0 0 0 0 transparent} }
+
+  .slice {
+    position: absolute;
+    z-index: 0;
+    pointer-events: none;
+    border-radius: 6px;
+    background: rgba(66,133,244,.10);
+    border-left: 2.5px solid var(--accent);
+    box-shadow: inset 0 0 0 1px rgba(66,133,244,.22);
+    opacity: 0;
+    transform-origin: top center;
+    animation: 25s var(--phase) ease-out infinite;
+  }
+  .slice::after {
+    position: absolute;
+    right: 6px;
+    font: 700 9px/1 ui-monospace, monospace;
+    color: var(--tok-ring-blue);
+  }
+  .sl1 { top: 42px; height: 54px; left: 4px; right: 10px; animation-name: sl1; }
+  .sl2 { top: 72px; height: 84px; left: 7px; right: 10px; animation-name: sl2; }
+  .sl3 { top: 132px; height: 54px; left: 10px; right: 10px; animation-name: sl3; }
+  .sl1::after { content: '1'; top: 4px; }
+  .sl2::after { content: '2'; top: 33px; }
+  .sl3::after { content: '3'; bottom: 4px; }
+  @keyframes sl1 { 0%,29.50%{opacity:0;transform:scaleY(.92)} 30.60%,35.42%{opacity:1;transform:none} 36.40%,100%{opacity:0;transform:none} }
+  @keyframes sl2 { 0%,30.20%{opacity:0;transform:scaleY(.92)} 31.60%,35.42%{opacity:1;transform:none} 36.40%,100%{opacity:0;transform:none} }
+  @keyframes sl3 { 0%,31.30%{opacity:0;transform:scaleY(.92)} 32.50%,35.42%{opacity:1;transform:none} 36.40%,100%{opacity:0;transform:none} }
 
   .scan {
-    position: absolute; left: 0; right: 0; height: 44px; pointer-events: none;
+    position: absolute; left: 0; right: 0; z-index: 2; height: 44px; pointer-events: none;
     background: linear-gradient(180deg, transparent, rgba(66,133,244,.18), transparent);
     opacity: 0; animation: scan 25s var(--phase) ease-in-out infinite;
   }
@@ -1020,6 +1064,9 @@
   </div>
 
   <div class="doc">
+    <div class="slice sl1" aria-hidden="true"></div>
+    <div class="slice sl2" aria-hidden="true"></div>
+    <div class="slice sl3" aria-hidden="true"></div>
     <div class="lbl">input text</div>
     <div class="txt">
       Patient started on 40mg <span class="tok" id="tok-med" data-pair="med">lisinopril</span><br>
