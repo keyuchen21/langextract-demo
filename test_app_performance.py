@@ -859,6 +859,30 @@ class AppPerformanceTest(unittest.TestCase):
         self.assertIn('class="mk mk-med"', concept)
         self.assertIn('class="mk mk-cond"', concept)
         self.assertIn('class="mk mk-symp"', concept)
+        mobile_mk_rule = concept.split(".mobile-copy .mk {", 1)[1].split(
+            "}", 1
+        )[0]
+        self.assertIn("padding: 1px 2.5px;", mobile_mk_rule)
+        mobile_example_rule = concept.split(".mobile-example {", 1)[1].split(
+            "}", 1
+        )[0]
+        self.assertIn("color: var(--ink);", mobile_example_rule)
+        self.assertNotIn("color: var(--muted);", mobile_example_rule)
+        self.assertIn('<div class="mobile-card mobile-prompt">', concept)
+        self.assertIn('<div class="mobile-examples">', concept)
+        m2_block = concept.split('<div class="mobile-scene m2">', 1)[1].split(
+            '<div class="mobile-scene m3">', 1
+        )[0]
+        self.assertNotIn("<em>", m2_block)
+        for row_class, phrase, label in (
+            ("mx-med", "aspirin 81mg", "medication"),
+            ("mx-cond", "type 2 diabetes", "condition"),
+            ("mx-symp", "low-grade fever", "symptom"),
+        ):
+            with self.subTest(m2_row=row_class):
+                self.assertIn(f'class="mobile-example {row_class}"', m2_block)
+                self.assertIn(f'<span class="mx-val">“{phrase}”</span>', m2_block)
+                self.assertIn(f'<span class="mk-ex-cls">{label}</span>', m2_block)
         mobile_model_box = concept.split(".mobile-model > div {", 1)[1].split(
             "}", 1
         )[0]
@@ -1006,6 +1030,23 @@ class AppPerformanceTest(unittest.TestCase):
         self.assertIn("selectElementText", source)
         self.assertIn('button.lx-pillar[data-jump-tab]', source)
         self.assertNotIn("navigator.clipboard.writeText", source)
+        self.assertIn(
+            "@media (hover: hover) and (pointer: fine) {\n"
+            "  .lx-pillars button.lx-pillar:hover {\n"
+            "    border-color: var(--lx-blue);\n"
+            "    background: var(--lx-link-hover);\n"
+            "    transform: translateY(-1px);\n"
+            "  }\n"
+            "}",
+            app._CSS,
+        )
+        self.assertNotIn("\n.lx-pillars button.lx-pillar:hover {", app._CSS)
+        pillar_active_rule = app._CSS.split(
+            ".lx-pillars button.lx-pillar:active {", 1
+        )[1].split("}", 1)[0]
+        self.assertIn("border-color: var(--lx-blue);", pillar_active_rule)
+        self.assertIn("background: var(--lx-link-hover);", pillar_active_rule)
+        self.assertIn("transform: translateY(0);", pillar_active_rule)
 
         jump_map_block = source.split("const jumpTabLabels = {", 1)[1].split(
             "};", 1

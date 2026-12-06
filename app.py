@@ -2310,12 +2310,16 @@ html[data-theme="dark"] .gradio-container.gradio-container .lx-theme-switch butt
     background-color .15s ease,
     transform .15s ease;
 }
-.lx-pillars button.lx-pillar:hover {
-  border-color: var(--lx-blue);
-  background: var(--lx-link-hover);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .lx-pillars button.lx-pillar:hover {
+    border-color: var(--lx-blue);
+    background: var(--lx-link-hover);
+    transform: translateY(-1px);
+  }
 }
 .lx-pillars button.lx-pillar:active {
+  border-color: var(--lx-blue);
+  background: var(--lx-link-hover);
   transform: translateY(0);
 }
 .lx-pillars button.lx-pillar:focus-visible {
