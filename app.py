@@ -95,7 +95,7 @@ _RATE_LOCK = threading.Lock()
 _SOCIAL_CARD_BYTES = (
     Path(__file__).with_name("assets") / "langextract-social-card.png"
 ).read_bytes()
-_SOCIAL_CARD_URL = "https://google-langextract.hf.space/og-card.png"
+_SOCIAL_CARD_URL = "https://google-langextract.hf.space/og-card.png?v=20261210"
 _SOCIAL_IMAGE_ALT = (
     "LangExtract card showing Source Grounding from clinical text to "
     "structured JSON with exact character offsets"
@@ -1489,13 +1489,6 @@ html[data-theme="light"] {
   --lx-tone-5-accent: #0e7490;
   --lx-bar-fill: rgba(11, 87, 208, .09);
   --lx-bar-fill-selected: rgba(91, 55, 230, .13);
-  --lx-conf-bg: #ede9fe;
-  --lx-conf-border: #c4b5fd;
-  --lx-conf-ink: #4c1d95;
-  --lx-share-bg: #eef2ff;
-  --lx-share-border: #a5b4fc;
-  --lx-share-ink: #312e81;
-  --lx-share-hover: #e0e7ff;
   --lx-switch-bg: #e8eef8;
   --lx-switch-active-bg: #0b57d0;
   --lx-switch-active-border: #0b57d0;
@@ -1559,13 +1552,6 @@ html[data-theme="light"] {
     --lx-tone-5-accent: #22d3ee;
     --lx-bar-fill: rgba(138, 180, 248, .12);
     --lx-bar-fill-selected: rgba(181, 164, 255, .16);
-    --lx-conf-bg: rgba(181, 164, 255, .14);
-    --lx-conf-border: rgba(181, 164, 255, .38);
-    --lx-conf-ink: #d4cbff;
-    --lx-share-bg: rgba(139, 114, 255, .16);
-    --lx-share-border: rgba(181, 164, 255, .45);
-    --lx-share-ink: #ddd6fe;
-    --lx-share-hover: rgba(139, 114, 255, .26);
     --lx-switch-bg: #0b1020;
     --lx-switch-active-bg: #1d4ed8;
     --lx-switch-active-border: #60a5fa;
@@ -1629,13 +1615,6 @@ html[data-theme="dark"] {
   --lx-tone-5-accent: #22d3ee;
   --lx-bar-fill: rgba(138, 180, 248, .12);
   --lx-bar-fill-selected: rgba(181, 164, 255, .16);
-  --lx-conf-bg: rgba(181, 164, 255, .14);
-  --lx-conf-border: rgba(181, 164, 255, .38);
-  --lx-conf-ink: #d4cbff;
-  --lx-share-bg: rgba(139, 114, 255, .16);
-  --lx-share-border: rgba(181, 164, 255, .45);
-  --lx-share-ink: #ddd6fe;
-  --lx-share-hover: rgba(139, 114, 255, .26);
   --lx-switch-bg: #0b1020;
   --lx-switch-active-bg: #1d4ed8;
   --lx-switch-active-border: #60a5fa;
@@ -1706,50 +1685,6 @@ body {
 }
 .lx-hero .lx-eyebrow-group p.lx-eyebrow {
   margin: 0;
-}
-.lx-hero a.lx-conference-badge,
-.lx-hero a.lx-conference-badge:link,
-.lx-hero a.lx-conference-badge:visited {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 9px;
-  border: 1px solid var(--lx-conf-border);
-  border-radius: 999px;
-  background: var(--lx-conf-bg);
-  color: var(--lx-conf-ink) !important;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: .06em;
-  line-height: 1.25;
-  text-decoration: none !important;
-  text-transform: uppercase;
-  white-space: nowrap;
-  transition:
-    background-color .15s ease,
-    border-color .15s ease,
-    transform .15s ease;
-}
-.lx-hero a.lx-conference-badge:hover {
-  border-color: var(--lx-purple);
-  background: var(--lx-share-hover);
-  color: var(--lx-conf-ink) !important;
-  transform: translateY(-1px);
-}
-.lx-hero a.lx-conference-badge:active {
-  border-color: var(--lx-purple);
-  background: var(--lx-share-hover);
-  color: var(--lx-conf-ink) !important;
-  transform: translateY(0);
-}
-.lx-hero a.lx-conference-badge:focus-visible {
-  border-color: var(--lx-purple);
-  outline: 2px solid var(--lx-focus-ring);
-  outline-offset: 2px;
-  color: var(--lx-conf-ink) !important;
-}
-.lx-hero a.lx-conference-badge span {
-  color: inherit !important;
 }
 .lx-theme-switch {
   display: inline-flex;
@@ -1917,9 +1852,6 @@ html[data-theme="dark"] .gradio-container.gradio-container .lx-theme-switch butt
 .lx-concept-overview .lx-concept-tools span.lx-install-feedback:empty {
   opacity: 0;
 }
-.lx-nowrap {
-  white-space: nowrap;
-}
 .lx-concept-overview .lx-concept-tools button.lx-present-btn {
   display: inline-flex;
   align-items: center;
@@ -2024,19 +1956,6 @@ html[data-theme="dark"] .gradio-container.gradio-container .lx-theme-switch butt
   font-weight: 850;
   letter-spacing: -.035em;
   line-height: 1.08;
-}
-.lx-concept-overview .lx-booth-bar span.lx-booth-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 5px 12px;
-  border: 1px solid var(--lx-conf-border);
-  border-radius: 999px;
-  background: var(--lx-conf-bg);
-  color: var(--lx-conf-ink);
-  font-size: 12.5px;
-  font-weight: 800;
-  letter-spacing: .06em;
-  text-transform: uppercase;
 }
 .lx-booth-actions {
   display: inline-flex;
@@ -2494,33 +2413,6 @@ html[data-theme="dark"] .gradio-container.gradio-container .lx-theme-switch butt
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.lx-links a.lx-share-x,
-.lx-links a.lx-share-x:link,
-.lx-links a.lx-share-x:visited {
-  gap: 7px;
-  border-color: var(--lx-share-border);
-  background: var(--lx-share-bg);
-  color: var(--lx-share-ink) !important;
-}
-.lx-links a.lx-share-x:hover,
-.lx-links a.lx-share-x:active {
-  border-color: var(--lx-purple);
-  background: var(--lx-share-hover);
-  color: var(--lx-share-ink) !important;
-}
-.lx-links a.lx-share-x:focus-visible {
-  border-color: var(--lx-purple);
-  outline: 2px solid var(--lx-focus-ring);
-  outline-offset: 2px;
-  color: var(--lx-share-ink) !important;
-}
-.lx-links a.lx-share-x span,
-.lx-links a.lx-share-x :is(svg, svg *) {
-  color: inherit !important;
-}
-.lx-share-icon {
-  flex: 0 0 auto;
 }
 #lab-tabs {
   margin-top: 22px;
@@ -4526,14 +4418,6 @@ figure.lx-depth-chart-narrow .lx-depth-zero-label {
     align-items: flex-start;
     gap: 8px;
   }
-  .lx-hero a.lx-conference-badge:any-link {
-    display: inline-block;
-    max-width: 100%;
-    padding: 4px 8px;
-    border-radius: 12px;
-    letter-spacing: .03em;
-    white-space: normal;
-  }
   .lx-theme-switch button.lx-theme-btn {
     min-width: 44px;
     min-height: 44px;
@@ -4857,7 +4741,6 @@ figure.lx-depth-chart-narrow .lx-depth-zero-label {
 }
 @media (prefers-reduced-motion: reduce) {
   .lx-depth-text { scroll-behavior: auto; }
-  .lx-hero a.lx-conference-badge:any-link,
   .lx-concept-overview .lx-concept-head code.lx-install-cmd,
   .lx-concept-overview .lx-booth-footer code.lx-install-cmd,
   .lx-concept-overview .lx-booth-footer a.lx-booth-github:any-link,
@@ -4866,7 +4749,6 @@ figure.lx-depth-chart-narrow .lx-depth-zero-label {
   .lx-legend button.lx-legend-chip,
   .lx-pillars button.lx-pillar,
   .lx-theme-switch button.lx-theme-btn { transition: none; }
-  .lx-hero a.lx-conference-badge:hover { transform: none; }
   .lx-pillars button.lx-pillar:hover { transform: none; }
   .lx-legend button.lx-legend-chip:hover { transform: none; }
   .lx-running-dot,
@@ -5245,7 +5127,6 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
             <div class="lx-hero-top">
               <div class="lx-eyebrow-group">
                 <p class="lx-eyebrow">Open-source grounded extraction</p>
-                <a class="lx-conference-badge" href="https://research.google/conferences-and-events/google-at-neurips-2026-sydney/" target="_blank" rel="noopener noreferrer" aria-label="NeurIPS 2026 · Google Booth #108: view Google at NeurIPS 2026 Sydney schedule">NeurIPS 2026 · Google <span class="lx-nowrap">Booth #108 <span aria-hidden="true">↗</span></span></a>
               </div>
               <div class="lx-theme-switch" role="group" aria-label="Color theme">
                 <button type="button" class="lx-theme-btn" data-theme-choice="light" aria-label="Light theme" aria-pressed="false"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span>Light</span></button>
@@ -5260,7 +5141,6 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
               <a class="lx-link-primary lx-star" href="https://github.com/google/langextract" target="_blank" rel="noopener noreferrer"><span class="lx-github-label">View on GitHub <span class="lx-github-arrow" aria-hidden="true">↗</span></span><span class="lx-star-count" data-star-count="true" id="lx-star-count" hidden><span class="lx-star-symbol" aria-hidden="true">★</span><span class="lx-star-number"></span></span></a>
               <a href="https://developers.googleblog.com/en/introducing-langextract-a-gemini-powered-information-extraction-library" target="_blank" rel="noopener noreferrer" aria-label="Google release blog: official LangExtract announcement on the Google Developers Blog">Google release blog <span aria-hidden="true">↗</span></a>
               <a href="https://pypi.org/project/langextract/" target="_blank" rel="noopener noreferrer">PyPI <span aria-hidden="true">↗</span></a>
-              <a class="lx-share-x" href="https://x.com/intent/post?text=Checking%20out%20LangExtract%20with%20%40AkshayGoelMD%20at%20%40GoogleResearch%20Booth%20%23108%20%28%23NeurIPS2026%20Sydney%29%3A%20open-source%20Python%20library%20for%20LLM%20extraction%20with%20exact%20source%20grounding.%0A%0Ahttps%3A%2F%2Fgoogle-langextract.hf.space%2F%3Fneurips26" target="_blank" rel="noopener noreferrer" aria-label="Share at NeurIPS: post the LangExtract demo on X"><svg class="lx-share-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span>Share at NeurIPS</span><span class="lx-github-arrow" aria-hidden="true">↗</span></a>
             </nav>
           </div>
           <aside class="lx-demo-qr" aria-label="Open this demo on your phone">
@@ -5274,7 +5154,6 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
           <div class="lx-booth-bar">
             <div class="lx-booth-brand">
               <span class="lx-booth-wordmark">LangExtract</span>
-              <span class="lx-booth-badge">NeurIPS 2026 · Google Booth #108</span>
             </div>
             <div class="lx-booth-actions">
               <div class="lx-theme-switch" role="group" aria-label="Color theme">
@@ -5294,7 +5173,7 @@ with gr.Blocks(title="LangExtract · Grounded extraction") as demo:
                 <code class="lx-install-cmd" tabindex="0" role="button" aria-label="pip install langextract: select install command">pip install langextract</code>
                 <span class="lx-install-feedback" role="status" aria-live="polite"></span>
               </div>
-              <button type="button" class="lx-present-btn" id="lx-present-btn" aria-keyshortcuts="F" title="Open fullscreen presentation (F)" aria-label="Fullscreen: open overview in booth presentation mode">
+              <button type="button" class="lx-present-btn" id="lx-present-btn" aria-keyshortcuts="F" title="Open fullscreen presentation (F)" aria-label="Fullscreen: open overview in presentation mode">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
                 <span>Fullscreen</span>
               </button>

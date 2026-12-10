@@ -815,22 +815,11 @@ class DepthUiContractTest(unittest.TestCase):
             'on the Google Developers Blog"',
             source,
         )
-        self.assertIn("https://x.com/intent/post?text=", source)
-        self.assertIn("Checking%20out%20LangExtract", source)
-        self.assertIn("%23NeurIPS2026", source)
-        self.assertIn("%40AkshayGoelMD", source)
-        self.assertIn("%40GoogleResearch", source)
-        self.assertIn(
-            "open-source%20Python%20library%20for%20LLM%20extraction"
-            "%20with%20exact%20source%20grounding",
-            source,
-        )
-        self.assertIn("google-langextract.hf.space", source)
-        self.assertNotIn("%E2%AD%90", source)
-        self.assertNotIn("%F0%9F%A7%AA", source)
-        self.assertNotIn("Live%20demo", source)
-        self.assertIn("Share at NeurIPS", source)
+        self.assertNotIn("https://x.com/intent/post", source)
+        self.assertNotIn("Share at NeurIPS", source)
+        self.assertNotIn("NeurIPS", source)
         self.assertNotIn("twitter.com", source)
+        self.assertIn("google-langextract.hf.space", source)
         self.assertIn("Source-grounded report", depth_source)
         self.assertIn("extraction report through pass", depth_source)
         self.assertIn("lx-class-lens", depth_source)

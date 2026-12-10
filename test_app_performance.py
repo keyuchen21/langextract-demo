@@ -204,7 +204,6 @@ class AppPerformanceTest(unittest.TestCase):
         self.assertIn(".lx-depth-classes.lx-depth-classes {", app._CSS)
         self.assertIn(".lx-new-class.lx-new-class {", app._CSS)
         self.assertIn(".lx-theme-switch button.lx-theme-btn {", app._CSS)
-        self.assertIn(".lx-hero a.lx-conference-badge,", app._CSS)
         self.assertIn("span.lx-grounding.lx-grounded {", app._CSS)
         self.assertIn("span.lx-grounding.lx-ungrounded {", app._CSS)
         self.assertIn(".lx-hero .lx-eyebrow-group p.lx-eyebrow {", app._CSS)
@@ -396,7 +395,7 @@ class AppPerformanceTest(unittest.TestCase):
         with TestClient(test_app) as client:
             get_resp = client.get("/", headers={"Accept-Encoding": "identity"})
             query_resp = client.get(
-                "/?neurips26", headers={"Accept-Encoding": "identity"}
+                "/?ref=demo", headers={"Accept-Encoding": "identity"}
             )
             head_resp = client.head(
                 "/", headers={"Accept-Encoding": "identity"}
@@ -1169,9 +1168,8 @@ class AppPerformanceTest(unittest.TestCase):
             source,
         )
         self.assertNotIn("--lx-badge-", source)
-        self.assertIn("border: 1px solid var(--lx-conf-border);", source)
-        self.assertIn("background: var(--lx-conf-bg);", source)
-        self.assertIn("color: var(--lx-conf-ink);", source)
+        self.assertNotIn("--lx-conf-", source)
+        self.assertNotIn("--lx-share-", source)
         self.assertIn("font-size: clamp(28px, 2.8vw, 44px);", source)
         self.assertIn(
             ".lx-hero h1 span,\n  .lx-concept-overview .lx-booth-bar span.lx-booth-wordmark {",

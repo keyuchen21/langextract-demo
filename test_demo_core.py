@@ -7,7 +7,6 @@ import re
 import struct
 from types import SimpleNamespace
 import unittest
-from urllib.parse import parse_qs, urlparse
 
 import demo_core
 
@@ -312,28 +311,9 @@ class AppUiContractTest(unittest.TestCase):
         self.assertIn(".lx-links a.lx-link-primary:active", source)
         self.assertIn(".lx-links a.lx-link-primary span", source)
         self.assertIn(".lx-links a.lx-link-primary :is(svg, svg *)", source)
-        self.assertIn(".lx-links a.lx-share-x:visited", source)
-        self.assertIn(".lx-links a.lx-share-x:focus-visible", source)
-        self.assertIn(".lx-links a.lx-share-x span", source)
-        self.assertIn(".lx-links a.lx-share-x :is(svg, svg *)", source)
-        self.assertIn(".lx-hero a.lx-conference-badge:visited", source)
-        self.assertIn(".lx-hero a.lx-conference-badge span", source)
-        mobile_rules = source.split("@media (max-width: 720px)", 1)[1].split(
-            "@media (prefers-reduced-motion: reduce)", 1
-        )[0]
-        reduced_motion_rules = source.split(
-            "@media (prefers-reduced-motion: reduce)", 1
-        )[1].split("@media (forced-colors: active)", 1)[0]
-        self.assertIn(".lx-hero a.lx-conference-badge:any-link {", mobile_rules)
-        self.assertIn("white-space: normal;", mobile_rules)
-        self.assertIn(
-            ".lx-hero a.lx-conference-badge:any-link,",
-            reduced_motion_rules,
-        )
-        self.assertIn(
-            ".lx-hero a.lx-conference-badge:hover { transform: none; }",
-            reduced_motion_rules,
-        )
+        self.assertNotIn("lx-share-x", source)
+        self.assertNotIn("lx-conference-badge", source)
+        self.assertNotIn("lx-booth-badge", source)
         self.assertIn(
             ".lx-theme-switch button.lx-theme-btn :is(span, svg, svg *)",
             source,
@@ -341,8 +321,6 @@ class AppUiContractTest(unittest.TestCase):
         self.assertIn("color: inherit !important", source)
         for focus_rule in (
             ".lx-links a:focus-visible {",
-            ".lx-links a.lx-share-x:focus-visible {",
-            ".lx-hero a.lx-conference-badge:focus-visible {",
             ".lx-theme-switch button.lx-theme-btn:focus-visible {",
             ".lx-concept-overview .lx-concept-head code.lx-install-cmd:focus-visible {",
             ".lx-concept-overview .lx-concept-tools button.lx-present-btn:focus-visible {",
@@ -355,7 +333,7 @@ class AppUiContractTest(unittest.TestCase):
                 block = source.split(focus_rule, 1)[1].split("}", 1)[0]
                 self.assertIn("outline: 2px solid var(--lx-focus-ring);", block)
 
-    def test_conference_shell_supports_theme_navigation_qr_and_x_share(self):
+    def test_shell_supports_theme_navigation_qr_without_neurips_or_x_share(self):
         source = Path(__file__).with_name("app.py").read_text()
 
         self.assertIn(':root,\nhtml[data-theme="light"] {\n  color-scheme: light;', source)
@@ -365,19 +343,10 @@ class AppUiContractTest(unittest.TestCase):
         self.assertIn("--lx-page-bg: #0b1020;", source)
         self.assertIn("background: var(--lx-page-bg);", source)
         self.assertIn(".lx-theme-switch", source)
-        self.assertIn(
-            '<a class="lx-conference-badge" '
-            'href="https://research.google/conferences-and-events/google-at-neurips-2026-sydney/" '
-            'target="_blank" rel="noopener noreferrer"',
-            source,
-        )
-        self.assertIn("NeurIPS 2026 · Google Booth #108", source)
-        self.assertIn(
-            'NeurIPS 2026 · Google <span class="lx-nowrap">Booth #108 '
-            '<span aria-hidden="true">↗</span></span>',
-            source,
-        )
-        self.assertIn(".lx-nowrap {\n  white-space: nowrap;\n}", source)
+        self.assertNotIn("NeurIPS", source)
+        self.assertNotIn("Booth #108", source)
+        self.assertNotIn("x.com/intent/post", source)
+        self.assertNotIn("Share at NeurIPS", source)
         self.assertIn('PyPI <span aria-hidden="true">↗</span></a>', source)
         links_rule = source.split(
             ".lx-links a,\n.lx-links a:link,\n.lx-links a:visited {", 1
@@ -388,11 +357,6 @@ class AppUiContractTest(unittest.TestCase):
             1,
         )[1].split("}", 1)[0]
         self.assertIn("gap: 8px;", star_rule)
-        share_rule = source.split(
-            ".lx-links a.lx-share-x,\n.lx-links a.lx-share-x:link,\n.lx-links a.lx-share-x:visited {",
-            1,
-        )[1].split("}", 1)[0]
-        self.assertIn("gap: 7px;", share_rule)
         self.assertIn(".lx-hero h1 span", source)
         self.assertIn(
             "Turn unstructured text into source-grounded structured data.",
@@ -415,27 +379,8 @@ class AppUiContractTest(unittest.TestCase):
             hashlib.sha256(qr_bytes).hexdigest(),
             "d87846eee558ffe37327dfeba2088ae32b136b4f3bd1190950766141ec24041b",
         )
-        share_match = re.search(
-            r'<a class="lx-share-x" href="([^"]+)"[^>]*aria-label="([^"]+)"[^>]*>.*?<span>Share at NeurIPS</span>',
-            source,
-            re.DOTALL,
-        )
-        self.assertIsNotNone(share_match)
-        share_href, share_aria = share_match.group(1), share_match.group(2)
-        self.assertTrue(share_aria.startswith("Share at NeurIPS"))
-        parsed_share = urlparse(share_href)
-        self.assertEqual((parsed_share.scheme, parsed_share.netloc, parsed_share.path), ("https", "x.com", "/intent/post"))
-        share_text = parse_qs(parsed_share.query)["text"][0]
-        self.assertLessEqual(len(share_text), 280)
-        self.assertEqual(
-            share_text,
-            "Checking out LangExtract with @AkshayGoelMD at @GoogleResearch "
-            "Booth #108 (#NeurIPS2026 Sydney): open-source Python library for "
-            "LLM extraction with exact source grounding.\n\n"
-            "https://google-langextract.hf.space/?neurips26",
-        )
         self.assertIn(
-            '_SOCIAL_CARD_URL = "https://google-langextract.hf.space/og-card.png"',
+            '_SOCIAL_CARD_URL = "https://google-langextract.hf.space/og-card.png?v=20261210"',
             source,
         )
         social_card_bytes = (
@@ -575,7 +520,7 @@ class AppUiContractTest(unittest.TestCase):
         self.assertIsNotNone(hero_match)
         parser = HeroControlParser()
         parser.feed(hero_match.group())
-        self.assertGreaterEqual(len(parser.controls), 5)
+        self.assertGreaterEqual(len(parser.controls), 3)
         for tag, visible, aria_label in parser.controls:
             with self.subTest(section="hero", tag=tag, visible=visible):
                 self.assertTrue(visible)
@@ -625,7 +570,7 @@ class AppUiContractTest(unittest.TestCase):
         supporting_copy_position = source.index(
             "Turn unstructured text into source-grounded structured data."
         )
-        buttons_position = source.index("Share at NeurIPS")
+        buttons_position = source.index("https://pypi.org/project/langextract/")
         overview_position = source.index('class="lx-concept-overview"')
         frame_position = source.index('class="lx-concept-frame"')
         self.assertLess(title_position, supporting_copy_position)
